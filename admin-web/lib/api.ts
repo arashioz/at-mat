@@ -88,6 +88,13 @@ export interface Customer {
   isActive: boolean;
 }
 
+export function setCustomerActive(token: string, id: string, isActive: boolean): Promise<Customer> {
+  return apiFetch<Customer>(`/customers/${encodeURIComponent(id)}/status`, token, {
+    method: 'PATCH',
+    body: JSON.stringify({ isActive }),
+  });
+}
+
 export interface Product {
   _id: string;
   name: string;

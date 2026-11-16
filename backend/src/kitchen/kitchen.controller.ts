@@ -4,10 +4,11 @@ import { KitchenAuthService, publicMember } from './kitchen-auth.service';
 import { KitchenAgentService } from './kitchen-agent.service';
 import { KitchenService } from './kitchen.service';
 import { KitchenLoginDto, KitchenMessageDto, KitchenRegisterDto, KitchenSaveDto } from './kitchen.dto';
+import { CaptchaService } from '../common/captcha/captcha.service';
 
 @Controller('public/kitchen')
 export class KitchenController {
-  constructor(private auth: KitchenAuthService, private kitchen: KitchenService, private agent: KitchenAgentService) {}
+  constructor(private auth: KitchenAuthService, private kitchen: KitchenService, private agent: KitchenAgentService, private captcha: CaptchaService) {}
   @Get('session')
   async session(@Headers('authorization') header?: string) {
     const member = await this.auth.optional(header);
@@ -23,12 +24,14 @@ export class KitchenController {
   @Post('register')
   async register(@Body() dto: KitchenRegisterDto, @Headers('authorization') header: string | undefined, @Req() req: Request) {
     await this.auth.rate(`register:${req.ip}`, 25);
+    this.captcha.verify(dto.captchaToken, dto.captchaAnswer);
     return this.auth.register(dto, header);
   }
   @Post('login')
   async login(@Body() dto: KitchenLoginDto, @Headers('authorization') header: string | undefined, @Req() req: Request) {
     await this.auth.rate(`login-ip:${req.ip}`, 60);
     await this.auth.rate(`login-email:${dto.email}`, 12, 900);
+    this.captcha.verify(dto.captchaToken, dto.captchaAnswer);
     return this.auth.login(dto, header);
   }
   @Post('logout') logout(@Headers('authorization') header?: string) { return this.auth.logout(header); }

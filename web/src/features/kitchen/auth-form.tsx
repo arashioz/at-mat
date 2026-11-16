@@ -2,6 +2,7 @@
 import { useState, type FormEvent } from 'react';
 import { kitchenApi, errorText } from './api';
 import type { Member } from './types';
+import { CaptchaField } from '../security/captcha-field';
 
 export function AuthForm({ onSuccess }: { onSuccess: (member: Member) => void }) {
   const [register, setRegister] = useState(true);
@@ -14,6 +15,7 @@ export function AuthForm({ onSuccess }: { onSuccess: (member: Member) => void })
     try {
       const result = await kitchenApi<{ user: Member }>(register ? 'register' : 'login', 'POST', {
         ...(register && { name: form.get('name') }), email: form.get('email'), password: form.get('password'),
+        captchaToken: form.get('captchaToken'), captchaAnswer: form.get('captchaAnswer'),
       });
       onSuccess(result.user);
     } catch (err) { setError(errorText(err)); } finally { setBusy(false); }
@@ -27,6 +29,7 @@ export function AuthForm({ onSuccess }: { onSuccess: (member: Member) => void })
       <label>ایمیل<input className="at-control" type="email" name="email" autoComplete="email" dir="ltr" required maxLength={254} /></label>
       <label>رمز عبور<input className="at-control" type="password" name="password" autoComplete={register ? 'new-password' : 'current-password'} dir="ltr" required minLength={10} maxLength={72} aria-describedby={register ? 'k-password-hint' : undefined} /></label>
       {register && <small id="k-password-hint">حداقل ۱۰ کاراکتر؛ یک رمز منحصربه‌فرد انتخاب کن.</small>}
+      <CaptchaField disabled={busy} />
       {error && <p className="k-error" role="alert">{error}</p>}
       <button className="k-button" disabled={busy}>{busy ? 'چند لحظه…' : register ? 'ساخت حساب و ادامه' : 'ورود به آشپزخانه'}</button>
     </form>

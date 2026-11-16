@@ -6,14 +6,16 @@ import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
 import { CollaborationListDto, CreateCollaborationDto, ReviewCollaborationDto } from './collaboration.dto';
 import { CollaborationService } from './collaboration.service';
+import { CaptchaService } from '../common/captcha/captcha.service';
 
 @ApiTags('Public Collaboration')
 @Controller('public/collaboration')
 export class PublicCollaborationController {
-  constructor(private readonly collaboration: CollaborationService) {}
+  constructor(private readonly collaboration: CollaborationService, private readonly captcha: CaptchaService) {}
 
   @Post()
   submit(@Body() dto: CreateCollaborationDto) {
+    this.captcha.verify(dto.captchaToken, dto.captchaAnswer);
     return this.collaboration.submit(dto);
   }
 }

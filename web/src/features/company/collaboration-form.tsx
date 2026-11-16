@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { collaborationKinds, collaborationLabels, employmentAreas, type CollaborationKind } from '../../../../backend/src/common/collaboration';
+import { CaptchaField } from '../security/captcha-field';
 
 const options = {
   sales: { number: '۰۱', description: 'برای فروش و توزیع محصولات ات‌مت در محدودهٔ فعالیتت' },
@@ -46,12 +47,15 @@ function ApplicationForm({ kind }: { kind: CollaborationKind }) {
     setSending(true);
     setError('');
     try {
+      const captchaToken = String(form.get('captchaToken') ?? '');
+      const captchaAnswer = text('captchaAnswer');
+      // The captcha is not part of the idempotency key: a retry with a new answer is still the same request.
       const body = JSON.stringify(fields);
       if (attempt.current?.body !== body) attempt.current = { body, id: crypto.randomUUID() };
       const response = await fetch('/api/collaboration', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...fields, requestId: attempt.current.id }),
+        body: JSON.stringify({ ...fields, requestId: attempt.current.id, captchaToken, captchaAnswer }),
         signal: AbortSignal.timeout(15000),
       });
       const result = await response.json().catch(() => null);
@@ -128,6 +132,7 @@ function ApplicationForm({ kind }: { kind: CollaborationKind }) {
           <textarea className="at-control" name="details" rows={4} required minLength={10} maxLength={1600}
             placeholder={sales ? 'مثلاً نوع فروش، شهرهای تحت پوشش و تجربهٔ پخش محصولات غذایی' : 'مثلاً تجربهٔ مرتبط، مهارت‌ها و نوع همکاری موردنظر'} />
         </label>
+        <div className="company-field company-field--wide"><CaptchaField disabled={!ready || sending} /></div>
       </fieldset>
       {error && <p className="company-form__error" role="alert">{error}</p>}
       <div className="company-form__actions">

@@ -631,3 +631,15 @@ input[type='file'].admin-input::file-selector-button { color: var(--admin-ink); 
 @container admin-content (min-width: 66rem) {
   .admin-overview-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
+
+
+.admin-detail-list { display: grid; gap: .8rem 1rem; grid-template-columns: minmax(0,1fr); margin-block-start: 1rem; }
+.admin-detail-list > div { display: grid; gap: .2rem; }
+.admin-detail-list dt { color: var(--admin-muted); font-size: .76rem; }
+.admin-detail-list dd { font-size: .92rem; }
+@container admin-content (min-width: 40rem) {
+  .admin-detail-list { grid-template-columns: repeat(2, minmax(0,1fr)); }
+}
+.admin-record-name { font: inherit; font-weight: 700; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: start; text-decoration: underline; text-decoration-color: transparent; }
+.admin-record-name:hover, .admin-record-name[aria-pressed="true"] { text-decoration-color: currentColor; color: var(--admin-accent); }
+.admin-record-name:focus-visible { outline: 2px solid var(--admin-accent); outline-offset: 2px; border-radius: 4px; }

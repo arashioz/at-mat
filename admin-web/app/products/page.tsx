@@ -26,6 +26,8 @@ function Products() {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
   const [notice, setNotice] = useState('');
+  const [selectedId, setSelectedId] = useState('');
+  const selected = items.find(item => item._id === selectedId);
 
   async function create(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -62,8 +64,17 @@ function Products() {
     <section className="admin-panel">
       <div className="admin-panel-head"><div><h2>فهرست محصولات</h2>{!loading && !error && <p role="status">{faCount(visible.length)} محصول</p>}</div><AdminSearch value={query} onChange={setQuery} label="جست‌وجوی محصول" placeholder="نام یا شناسهٔ کالا" /></div>
       <CollectionState loading={loading} error={error} empty={!visible.length ? (query ? 'محصولی با این مشخصات پیدا نشد.' : 'هنوز محصولی ثبت نشده است.') : undefined} onRetry={refresh} />
-      {visible.length > 0 && <AdminRecords items={visible} columns={columns} label="فهرست محصولات" />}
+      {visible.length > 0 && <AdminRecords items={visible} columns={columns} label="فهرست محصولات" onSelect={item => setSelectedId(item._id)} selectedId={selectedId} />}
     </section>
+    {selected && <section className="admin-panel" aria-label="جزئیات محصول">
+      <div className="admin-panel-head"><div><h2>{selected.name}</h2><p>شناسهٔ کالا: <bdi>{selected.sku}</bdi></p></div></div>
+      <dl className="admin-detail-list">
+        <div><dt>دسته‌بندی</dt><dd>{selected.category || '—'}</dd></div>
+        <div><dt>قیمت (ریال)</dt><dd>{faCount(selected.price)}</dd></div>
+        <div><dt>موجودی</dt><dd>{`${faCount(selected.stockQuantity)} ${selected.unit === 'piece' ? 'عدد' : selected.unit}`}</dd></div>
+        <div><dt>ماندگاری</dt><dd>{selected.shelfLifeDays == null ? '—' : `${faCount(selected.shelfLifeDays)} روز`}</dd></div>
+      </dl>
+    </section>}
   </div>;
 }
 
