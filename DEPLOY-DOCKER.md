@@ -2,9 +2,9 @@
 
 این روش کل استک (API، پنل ادمین، سایت، MongoDB، MinIO) را در کانتینر اجرا می‌کند و Nginx روی میزبان درخواست‌ها را به آن‌ها می‌فرستد. تفاوت اصلی با [DEPLOYMENT.md](DEPLOYMENT.md): آنجا سه برنامه Node با systemd روی میزبان اجرا می‌شدند؛ اینجا همه در Docker هستند. `DEPLOYMENT.md` برای جزئیات MinIO source-build، بازیابی دارایی‌ها و بکاپ همچنان مرجع است.
 
-نام‌های نمونه را با مقادیر واقعی عوض کنید: `example.com` (سایت)، `admin.example.com` (پنل)، `media.example.com` (تصاویر)، `SERVER_IP` و مسیر `/srv/at-mat`.
+دامنه‌های production: `at-mat.ir` و `www.at-mat.ir` (سایت)، `admin.at-mat.ir` (پنل)، `media.at-mat.ir` (تصاویر). `SERVER_IP` را با IP سرور و مسیر `/srv/at-mat` را در صورت نیاز عوض کنید.
 
-> **وضعیت branch.** این فایل‌ها فعلاً روی `feat/docker-deploy` هستند. تا وقتی آن branch در `main` مرج نشده، در دستور `git clone` به‌جای `--branch main` بنویسید `--branch feat/docker-deploy`، یا اول PR را مرج کنید و بعد طبق همین راهنما پیش بروید.
+> **وضعیت branch.** قبل از clone، مطمئن شوید PR از `feat/docker-deploy` به `main` مرج شده است؛ workflow دیپلوی فقط از `main` اجرا می‌شود.
 
 ## ۱. پیش‌نیاز سرور
 
@@ -54,7 +54,7 @@ chmod 600 .env backend/.env
 ```dotenv
 MINIO_ROOT_USER=YOUR_STORAGE_ACCESS_KEY
 MINIO_ROOT_PASSWORD=YOUR_STRONG_STORAGE_SECRET
-NEXT_PUBLIC_SITE_URL=https://example.com
+NEXT_PUBLIC_SITE_URL=https://at-mat.ir
 ```
 
 در `backend/.env`:
@@ -69,7 +69,7 @@ ADMIN_FULL_NAME=AtMat Admin
 ADMIN_EMAIL=YOUR_ADMIN_EMAIL
 ADMIN_PASSWORD=YOUR_STRONG_ADMIN_PASSWORD
 MINIO_ENDPOINT=http://127.0.0.1:9000
-MINIO_PUBLIC_URL=https://media.example.com
+MINIO_PUBLIC_URL=https://media.at-mat.ir
 MINIO_REGION=us-east-1
 MINIO_BUCKET=at-mat-assets
 MINIO_ACCESS_KEY=YOUR_STORAGE_ACCESS_KEY
@@ -111,19 +111,19 @@ ATMAT_ARTICLE_SEED_FILE=/home/deploy/at-mat-deploy-assets/content/published-arti
 ```sh
 sudo cp /srv/at-mat/deploy/nginx/atmat-proxy.conf /etc/nginx/snippets/atmat-proxy.conf
 sudo cp /srv/at-mat/deploy/nginx/atmat.conf /etc/nginx/sites-available/atmat
-sudo sed -i 's/example\.com/YOUR_DOMAIN/g' /etc/nginx/sites-available/atmat
 sudo ln -s /etc/nginx/sites-available/atmat /etc/nginx/sites-enabled/atmat
+sudo rm -f /etc/nginx/sites-enabled/default
 sudo nginx -t && sudo systemctl reload nginx
 ```
 
-`YOUR_DOMAIN` همان دامنه اصلی است؛ سه دامنه باید در DNS به سرور اشاره کنند.
+سه دامنه (`at-mat.ir`، `admin.at-mat.ir`، `media.at-mat.ir`) و `www.at-mat.ir` باید در DNS به `SERVER_IP` اشاره کنند.
 
 ## ۷. HTTPS
 
 ```sh
 sudo snap install --classic certbot
 sudo ln -s /snap/bin/certbot /usr/local/bin/certbot
-sudo certbot --nginx --redirect -d example.com -d admin.example.com -d media.example.com
+sudo certbot --nginx --redirect -d at-mat.ir -d www.at-mat.ir -d admin.at-mat.ir -d media.at-mat.ir
 ```
 
 ## ۸. بررسی نهایی
@@ -131,10 +131,10 @@ sudo certbot --nginx --redirect -d example.com -d admin.example.com -d media.exa
 ```sh
 cd /srv/at-mat
 npm run check:integration
-curl --fail --head https://example.com/
+curl --fail --head https://at-mat.ir/
 ```
 
-سپس در مرورگر وارد `https://admin.example.com` شوید، یک مقاله و آپلود تصویر را بررسی کنید.
+سپس در مرورگر وارد `https://admin.at-mat.ir` شوید، یک مقاله و آپلود تصویر را بررسی کنید.
 
 ## به‌روزرسانی با Git
 
@@ -148,7 +148,7 @@ npm run docker:up
 اگر `assets/` یا فونت‌ها تغییر کرده باشند، بسته دارایی جدید را قبل از build کپی کنید. برای تغییر دامنه یا `NEXT_PUBLIC_*` باید ایمیج‌های `web` و `admin` دوباره build شوند، چون Next.js آن‌ها را در زمان build ثابت می‌کند:
 
 ```sh
-NEXT_PUBLIC_SITE_URL=https://example.com docker compose -p atmat -f compose.server.yml -f compose.apps.yml build web admin
+NEXT_PUBLIC_SITE_URL=https://at-mat.ir docker compose -p atmat -f compose.server.yml -f compose.apps.yml build web admin
 ```
 
 ## نکات
