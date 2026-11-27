@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 const cookieName = 'atmat_kitchen';
+const httpHost = /^(?:[a-z\d.-]+|\[[a-f\d:.]+\])(?::\d+)?$/i;
 const methods: [RegExp, string[]][] = [
   [/^session$/, ['GET', 'POST']], [/^(register|login|logout)$/, ['POST']],
   [/^conversations$/, ['GET']], [/^conversations\/[a-f0-9-]{36}$/, ['GET', 'PUT']],
@@ -15,7 +16,11 @@ async function proxy(request: NextRequest, context: { params: Promise<{ path: st
   // Only the first-party site can mutate a cookie-authenticated kitchen session.
   if (request.method !== 'GET') {
     const origin = request.headers.get('origin');
-    if (origin !== request.nextUrl.origin || request.headers.get('sec-fetch-site') === 'cross-site') return NextResponse.json({ message: 'مبدأ درخواست معتبر نیست.' }, { status: 403 });
+    const host = request.headers.get('host');
+    // Next's URL can use the bind address or normalize a loopback IP to localhost.
+    // Nginx preserves Host and Next resolves the scheme from the forwarded protocol.
+    const expectedOrigin = host && httpHost.test(host) ? URL.parse(`${request.nextUrl.protocol}//${host}`)?.origin : null;
+    if (!expectedOrigin || origin !== expectedOrigin || request.headers.get('sec-fetch-site') === 'cross-site') return NextResponse.json({ message: 'مبدأ درخواست معتبر نیست.' }, { status: 403 });
   }
   const api = (process.env.ATMAT_API_URL ?? 'http://127.0.0.1:3010/api').replace(/\/+$/, '');
   const token = request.cookies.get(cookieName)?.value;

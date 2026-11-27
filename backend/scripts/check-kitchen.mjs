@@ -40,6 +40,42 @@ test('does not propose tuna for fish allergies, vegan requests, or invalid servi
   for (const prompt of ['به ماهی حساسیت دارم', 'غذای وگان می‌خوام', 'بدون تن ماهی', 'برای ۰ نفر', 'برای ۵۰ نفر']) assert.equal(planFromCatalog(catalog, [], prompt).recipe, null, prompt);
   assert.equal(preferences([], 'برای ١٢ نفر').servings, 12);
 });
+test('time limits constrain the full published preparation range', () => {
+  for (const prompt of ['یک پاستا زیر ۱۵ دقیقه', 'یک پیتزا زیر ۱۵ دقیقه', 'سالاد کمتر از پانزده دقیقه']) {
+    const reply = planFromCatalog(catalog, [], prompt);
+    assert.equal(reply.recipe, null, prompt);
+    assert.match(reply.text, /کمتر از ۱۵ دقیقه پیدا نکردم/);
+  }
+  const salad = planFromCatalog(catalog, [], 'سالاد حداکثر ۱۵ دقیقه');
+  assert.equal(salad.recipe.duration, '۱۵ دقیقه');
+  assert.match(salad.text, /زمان جوشاندن قوطی جداست/);
+  assert.equal(planFromCatalog(catalog, [], '۱۵ دقیقه وقت دارم').recipe.duration, '۱۵ دقیقه');
+  assert.equal(planFromCatalog(catalog, [], 'یک پیتزا تا ۲۹ دقیقه').recipe, null);
+  assert.equal(planFromCatalog(catalog, [], 'یک پیتزا تا ۳۰ دقیقه').recipe.duration, '۲۷ تا ۳۰ دقیقه');
+});
+test('servings recognize complete Persian number phrases', () => {
+  for (const amount of ['بیست و یک', 'بیست‌ویک', 'صد و دو', 'منفی پنج']) {
+    const reply = planFromCatalog(catalog, [], `سالاد برای ${amount} نفر`);
+    assert.equal(reply.recipe, null, amount);
+    assert.match(reply.text, /۱ تا ۱۲ نفر/);
+  }
+  for (const [amount, servings] of [['یازده', 11], ['دوازده', 12], ['ده و دو', 12]]) {
+    assert.equal(planFromCatalog(catalog, [], `سالاد برای ${amount} نفر`).recipe.servings, servings);
+  }
+  assert.equal(preferences([], 'سالاد برای پنج نفرات مهمانی').servings, 2);
+});
+test('negative and positive ingredient clauses remain separate', () => {
+  for (const separator of ['، ', ', ', ' ']) {
+    const prompt = `سالاد بدون مایونز${separator}با سیب‌زمینی`;
+    assert.deepEqual(preferences([], prompt).excluded, ['مایونز']);
+    const { recipe } = planFromCatalog(catalog, [], prompt);
+    const ingredients = normalize(recipe.ingredients.join(' '));
+    assert.match(ingredients, /سیب زمینی/);
+    assert.doesNotMatch(ingredients, /مایونز/);
+  }
+  const excluded = preferences([], 'سالاد بدون مایونز و سیب‌زمینی').excluded;
+  assert.deepEqual(excluded, ['مایونز', 'سیب زمینی']);
+});
 test('storage and medical questions have bounded answers and reviewed references', () => {
   const storage = planFromCatalog(catalog, [], 'چطور در یخچال نگهداری کنم؟');
   assert.equal(storage.recipe, null);
@@ -63,10 +99,39 @@ test('model adapter uses strict schema, no storage and validated source links; f
     assert.equal((await service.reply([], 'یک سالاد')).mode, 'catalog');
     globalThis.fetch = async () => fake({ ...output, recipe: { ...output.recipe, ingredients: ['۱ پیمانه ماست'] } });
     assert.equal((await service.reply([], 'سالاد بدون لبنیات')).mode, 'catalog');
+    let timedModelCalls = 0;
+    globalThis.fetch = async () => { timedModelCalls++; return fake(output); };
+    assert.equal((await service.reply([], 'یک پاستا زیر ۱۵ دقیقه')).recipe, null);
+    assert.equal((await service.reply([], 'سالاد تا ۱۵ دقیقه')).recipe.duration, '۱۵ دقیقه');
+    assert.equal(timedModelCalls, 0);
+    let modelInput;
+    globalThis.fetch = async (_url, options) => {
+      modelInput = JSON.parse(JSON.parse(options.body).input[0].content);
+      return fake({ ...output, sourceSlug: 'olive-tuna-nicoise', recipe: { ...output.recipe, ingredients: ['۱ پیمانه خیار'] } });
+    };
+    const potato = await service.reply([], 'سالاد بدون مایونز، با سیب‌زمینی');
+    assert.deepEqual(modelInput.preferences.requiredIngredients, ['سیب زمینی']);
+    assert.equal(modelInput.catalog[0].slug, 'olive-tuna-nicoise');
+    assert.equal(potato.mode, 'catalog');
+    assert.match(normalize(potato.recipe.ingredients.join(' ')), /سیب زمینی/);
     globalThis.fetch = async () => { throw new Error('timeout'); };
     const fallback = await service.reply([], 'یک سالاد');
     assert.equal(fallback.mode, 'catalog'); assert.match(fallback.text, /فعلاً در دسترس نیست/);
   } finally { globalThis.fetch = originalFetch; }
+});
+
+test('local proxy forwards same-origin registration on both loopback hostnames', async () => {
+  const base = new URL(process.env.KITCHEN_TEST_URL ?? 'http://localhost:3002');
+  assert(['localhost', '127.0.0.1'].includes(base.hostname), 'tests are local-only');
+  for (const host of ['localhost', '127.0.0.1']) {
+    base.hostname = host;
+    const response = await fetch(new URL('/api/kitchen/register', base), {
+      method: 'POST',
+      headers: { Origin: base.origin, 'Content-Type': 'application/json' },
+      body: '{}',
+    });
+    assert.equal(response.status, 400, `registration validation on ${base.origin}`);
+  }
 });
 
 test('local API: private sessions, guest migration, retries, saved snapshots and CSRF', async () => {

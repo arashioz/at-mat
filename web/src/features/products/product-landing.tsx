@@ -8,7 +8,6 @@ import { BrineMotion } from '@/features/brine/brine-motion';
 import { CanStage } from '@/features/brine/can-stage';
 import { getFlavorMedia } from './media';
 import type { FlavorDefinition } from './types';
-import { SiteNavigation } from '@/features/site/site-navigation';
 import { SiteFooter } from '@/features/site/site-footer';
 import { getPublishedRecipes } from '@/features/recipes/data';
 import './product-landing.css';
@@ -37,8 +36,6 @@ export async function ProductLanding({ product, staticMode }: { product: FlavorD
     <BrineMotion key={product.slug} staticMode={staticMode} style={style} flavor={product.slug}>
       <noscript><style>{'.b-loader{display:none!important}html.is-loading{overflow:auto!important}'}</style></noscript>
       <CanStage wrap={media.wrap} wrapSmall={media.wrapSmall} lid={media.lid} staticMode={staticMode} netWeight={copy.netWeight} lightColor={theme.light} />
-
-      <SiteNavigation logo={media.logo.url} flavor={product.slug} />
 
       <main id="main-content" tabIndex={-1}>
         <section className="b-hero" aria-labelledby="brine-title">

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
+import { SiteNavigation } from '@/features/site/site-navigation';
 import './globals.css';
 import '@/styles/actions.css';
 
@@ -33,6 +34,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="fa" dir="rtl" className={peyda.variable}>
       <body>
         <a className="skip-link" href="#main-content">رفتن به محتوای اصلی</a>
+        <SiteNavigation />
         {children}
       </body>
     </html>

@@ -7,7 +7,6 @@ import { getFlavorMedia, getUploadedImage } from '@/features/products/media';
 import { RecipeCard } from '@/features/recipes/recipe-card';
 import { getPublishedRecipes, toRecipeCard, type Recipe } from '@/features/recipes/data';
 import { SiteFooter } from '@/features/site/site-footer';
-import { SiteNavigation } from '@/features/site/site-navigation';
 import { HomeHero } from './home-hero';
 import '@/features/articles/articles.css';
 import '@/features/recipes/recipes.css';
@@ -58,7 +57,6 @@ export async function HomeLanding({ staticMode }: { staticMode: boolean }) {
 
   return (
     <div className="home-page" data-still={staticMode || undefined}>
-      <SiteNavigation logo={logo.url} section="home" />
       <main id="main-content" tabIndex={-1}>
         <HomeHero logo={logo} coast={coast} staticMode={staticMode} flavors={products.map(({ slug, label, copy, media, theme, artwork }) => ({
           slug, label, name: copy.name, headline: copy.headline, lid: media.lid, artwork, theme: { pale: theme.pale },
