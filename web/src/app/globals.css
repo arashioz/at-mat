@@ -75,8 +75,8 @@ img { max-inline-size: 100%; }
   inset: 0;
   pointer-events: none;
   background:
-    radial-gradient(ellipse at 22% 10%, rgb(96 218 255 / 0.24), transparent 60%),
-    radial-gradient(ellipse at 55% 48%, transparent 32%, rgb(6 39 78 / 0.38) 100%);
+    radial-gradient(ellipse at 22% 10%, #60DAFF3D, transparent 60%),
+    radial-gradient(ellipse at 55% 48%, transparent 32%, #06274E61 100%);
 }
 .brine-current canvas {
   display: block;
