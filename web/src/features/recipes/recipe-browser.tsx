@@ -4,19 +4,22 @@ import { useMemo, useState } from 'react';
 import type { RecipeCardData } from './data';
 import { RecipeCard } from './recipe-card';
 import { RecipeLauncher } from '@/features/kitchen/recipe-launcher';
+import { normalizePersianSearch } from '@/lib/persian-search';
 
 const filters = ['همه', 'سالاد', 'ساندویچ', 'پاستا و نودل', 'غذاهای گرم'];
 const flavors = [['brine', 'آب‌نمک'], ['olive-oil', 'روغن زیتون'], ['sunflower', 'آفتابگردان'], ['pepper', 'فلفلی'], ['smoked', 'دودی'], ['dill', 'شویدی']];
-const normalize = (text: string) => text.replace(/ي/g, 'ی').replace(/ك/g, 'ک').replace(/[\u200c\u064b-\u065f]/g, ' ').replace(/\s+/g, ' ').trim();
 
 export function RecipeBrowser({ recipes }: { recipes: RecipeCardData[] }) {
   const [filter, setFilter] = useState('همه');
   const [flavor, setFlavor] = useState('all');
   const [query, setQuery] = useState('');
-  const visible = useMemo(() => recipes.filter(recipe => {
-    const group = recipe.category.includes('سالاد') ? 'سالاد' : recipe.category === 'ساندویچ' ? 'ساندویچ' : ['پاستا', 'نودل'].includes(recipe.category) ? 'پاستا و نودل' : 'غذاهای گرم';
-    return (filter === 'همه' || group === filter) && (flavor === 'all' || flavor === recipe.flavor) && normalize(`${recipe.title} ${recipe.intro} ${recipe.flavorLabel}`).includes(normalize(query));
-  }), [recipes, filter, flavor, query]);
+  const visible = useMemo(() => {
+    const search = normalizePersianSearch(query);
+    return recipes.filter(recipe => {
+      const group = recipe.category.includes('سالاد') ? 'سالاد' : recipe.category === 'ساندویچ' ? 'ساندویچ' : ['پاستا', 'نودل'].includes(recipe.category) ? 'پاستا و نودل' : 'غذاهای گرم';
+      return (filter === 'همه' || group === filter) && (flavor === 'all' || flavor === recipe.flavor) && normalizePersianSearch(`${recipe.title} ${recipe.intro} ${recipe.flavorLabel}`).includes(search);
+    });
+  }, [recipes, filter, flavor, query]);
   const reset = () => { setFilter('همه'); setFlavor('all'); setQuery(''); };
   return (
     <section className="r-library" id="recipe-library" aria-labelledby="library-title">

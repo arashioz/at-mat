@@ -17,7 +17,7 @@ export default async function CollaborationPage({ searchParams }: {
   const [query, brine, sunflower] = await Promise.all([searchParams, getFlavorMedia('brine'), getFlavorMedia('sunflower')]);
   const initialKind = query.type === 'employment' ? 'employment' : 'sales';
   return (
-    <CompanyShell logo={brine.logo.url} section="collaboration">
+    <CompanyShell logo={brine.logo.url}>
       <section className="company-hero company-hero--collaboration" aria-labelledby="collaboration-title">
         <div className="company-wrap company-hero__layout">
           <div className="company-hero__copy">

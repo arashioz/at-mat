@@ -1,10 +1,12 @@
-export type SiteSection = 'home' | 'recipes' | 'articles' | 'about' | 'collaboration';
+export const recipesLink = { href: '/recipes', label: 'رسپی‌ها' } as const;
+export const articlesLink = { href: '/articles', label: 'مقالات' } as const;
+export const aboutLink = { href: '/about', label: 'دربارهٔ ما' } as const;
 
 export const siteLinks = [
   { href: '/', label: 'صفحهٔ اصلی' },
   { href: '/#products', label: 'محصولات' },
-  { href: '/recipes', label: 'رسپی‌ها' },
-  { href: '/articles', label: 'مقالات' },
-  { href: '/about', label: 'دربارهٔ ما' },
+  recipesLink,
+  articlesLink,
+  aboutLink,
   { href: '/collaboration', label: 'همکاری با ات‌مت' },
 ] as const;
