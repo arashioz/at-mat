@@ -60,7 +60,7 @@
   to { opacity: 1; transform: translateY(0); }
 }
 @media (hover: hover) {
-  .b-ingredients__tabs button:hover { color: var(--brine-deep); background: color-mix(in srgb, var(--brine-blue) 5%, transparent); }
+  .b-ingredients__tabs button:hover { color: var(--brine-deep); background: var(--brine-blue-tint, #2D85CD0D); }
 }
 @media (prefers-reduced-motion: reduce) {
   .b-ingredients__tabs button, .b-ingredients__tabs button::after { transition: none; }

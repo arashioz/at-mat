@@ -12,6 +12,17 @@ import { SiteFooter } from '@/features/site/site-footer';
 import { getPublishedRecipes } from '@/features/recipes/data';
 import './product-landing.css';
 
+/** Converts a #RRGGBB colour and an alpha value (0–1) into #RRGGBBAA. */
+function withAlpha(hex: string, alpha: number) {
+  return `${hex}${Math.round(alpha * 255).toString(16).padStart(2, '0').toUpperCase()}`;
+}
+
+/** Mixes a #RRGGBB colour with white by the given share (0–1), returning opaque #RRGGBB. */
+function mixWithWhite(hex: string, share: number) {
+  const channels = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+  return '#' + channels.map(c => Math.round(c * share + 255 * (1 - share)).toString(16).padStart(2, '0')).join('').toUpperCase();
+}
+
 export async function ProductLanding({ product, staticMode }: { product: FlavorDefinition; staticMode: boolean }) {
   const copy = product.copy;
   const [media, published] = await Promise.all([getFlavorMedia(product.mediaPrefix), getPublishedRecipes().catch(() => [])]);
@@ -29,6 +40,8 @@ export async function ProductLanding({ product, staticMode }: { product: FlavorD
     '--brine-ice': theme.pale, '--product-notes': theme.notes,
     '--hero-ink': theme.heroText ?? '#f4fbfe',
     '--hero-top': theme.heroTop, '--hero-bottom': theme.heroBottom, '--hero-glow': theme.heroGlow,
+    '--brine-blue-glow': withAlpha(theme.accent, 0.24), '--brine-navy-shade': withAlpha(theme.navy, 0.38),
+    '--brine-blue-tint': withAlpha(theme.accent, 0.05), '--weight-border': mixWithWhite(theme.deep, 0.2),
   } as CSSProperties;
   const posterStyle = { '--wrap': `url("${media.wrapSmall.url}")`, '--lid': `url("${media.lid.url}")` } as CSSProperties;
 

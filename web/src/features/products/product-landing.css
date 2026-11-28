@@ -2,7 +2,7 @@
   --gutter: clamp(1.25rem, 4vw, 4.5rem);
   --radius-xl: clamp(1.75rem, 3.5vw, 3.25rem);
   --hero-bg:
-    radial-gradient(70% 55% at 50% 64%, var(--hero-glow, rgb(5 168 233 / 0.5)), transparent 70%),
+    radial-gradient(70% 55% at 50% 64%, var(--hero-glow, #05A8E980), transparent 70%),
     linear-gradient(180deg, var(--hero-top, #318cd5) 0%, var(--hero-top, var(--brine-blue)) 55%, var(--hero-bottom, #2475b8) 100%);
   background: var(--brine-blue);
   color: var(--brine-ink);
@@ -376,10 +376,11 @@ html.is-grabbing, html.is-grabbing * { cursor: grabbing; user-select: none; }
 .b-notes__small { color: var(--brine-deep); }
 .b-recipes__edge { color: var(--product-notes, #91c7e3); }
 
+/* HEX with alpha instead of color-mix(): older mobile browsers dropped the color-mix declaration. */
 .b-page .brine-current {
   background:
-    radial-gradient(ellipse at 22% 10%, color-mix(in srgb, var(--brine-blue) 24%, transparent), transparent 60%),
-    radial-gradient(ellipse at 55% 48%, transparent 32%, color-mix(in srgb, var(--brine-navy) 38%, transparent) 100%);
+    radial-gradient(ellipse at 22% 10%, var(--brine-blue-glow, #2d85cd3d), transparent 60%),
+    radial-gradient(ellipse at 55% 48%, transparent 32%, var(--brine-navy-shade, #08243861) 100%);
 }
 
 @media (max-width: 899px), (pointer: coarse) {

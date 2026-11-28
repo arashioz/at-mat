@@ -76,7 +76,7 @@ export const pepperFlavor: FlavorDefinition = {
   },
   theme: {
     accent: '#b50920', deep: '#790519', navy: '#350910', pale: '#fff0ed', notes: '#f9dfd8',
-    heroTop: '#bf0b22', heroBottom: '#850416', heroGlow: 'rgb(255 82 54 / 0.3)',
+    heroTop: '#bf0b22', heroBottom: '#850416', heroGlow: '#FF52364D',
     light: [1, 0.3, 0.22],
   },
 };
@@ -107,7 +107,7 @@ export const smokedFlavor: FlavorDefinition = {
   },
   theme: {
     accent: '#a74610', deep: '#71320d', navy: '#291c16', pale: '#f5eee6', notes: '#ede0d1',
-    heroTop: '#30302e', heroBottom: '#171715', heroGlow: 'rgb(227 110 25 / 0.19)',
+    heroTop: '#30302e', heroBottom: '#171715', heroGlow: '#E36E1930',
     light: [1, 0.52, 0.2],
   },
 };
@@ -141,7 +141,7 @@ export const dillFlavor: FlavorDefinition = {
   },
   theme: {
     accent: '#007f4b', deep: '#005637', navy: '#063b29', pale: '#eaf5e9', notes: '#dcefd5',
-    heroTop: '#00975b', heroBottom: '#00613e', heroGlow: 'rgb(108 222 139 / 0.22)',
+    heroTop: '#00975b', heroBottom: '#00613e', heroGlow: '#6CDE8B38',
     light: [0.3, 0.9, 0.55],
   },
 };
@@ -193,7 +193,7 @@ export const sunflowerFlavor: FlavorDefinition = {
     heroText: '#302407',
     heroTop: '#fcc000',
     heroBottom: '#d8a400',
-    heroGlow: 'rgb(255 224 0 / 0.38)',
+    heroGlow: '#FFE00061',
     light: [1, 0.82, 0.18],
   },
 };
@@ -244,7 +244,7 @@ export const oliveOilFlavor: FlavorDefinition = {
     notes: '#f8f8ef',
     heroTop: '#647400',
     heroBottom: '#343c00',
-    heroGlow: 'rgb(164 184 44 / 0.3)',
+    heroGlow: '#A4B82C4D',
     light: [0.64, 0.72, 0.17],
   },
 };

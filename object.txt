@@ -1,1 +1,7 @@
 ssh -L 9003:127.0.0.1:9003 root@171.22.26.237
+meoy3yMt&6(SLv9h
+
+step2. : http://127.0.0.1:9003/browser/at-mat-assets
+
+MINIO_ROOT_USER=minioadmin
+MINIO_ROOT_PASSWORD=minioadmin123

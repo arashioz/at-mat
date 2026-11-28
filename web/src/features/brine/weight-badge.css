@@ -8,7 +8,7 @@
   aspect-ratio: 1;
   padding: 1rem;
   box-sizing: border-box;
-  border: 1px solid color-mix(in srgb, var(--brine-deep) 20%, white);
+  border: 1px solid var(--weight-border, #D1DBE2);
   border-radius: 50%;
   background: radial-gradient(circle at 35% 20%, #fff 10%, var(--brine-ice, #f8f4ec) 100%);
   color: var(--brine-navy, #041e2d);
