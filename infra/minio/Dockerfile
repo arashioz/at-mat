@@ -5,10 +5,9 @@
 FROM golang:1.24.8-alpine3.22 AS build
 
 # Iranian Alpine mirrors
-RUN sed -i 's#https://dl-cdn.alpinelinux.org/alpine#https://mirror.arvancloud.ir/alpine#g' /etc/apk/repositories \
+RUN sed -i 's|https://dl-cdn.alpinelinux.org/alpine|https://mirrors.ir/st/alpine|g' /etc/apk/repositories \
     && apk update \
     && apk add --no-cache git ca-certificates
-
 WORKDIR /src
 
 RUN git init . \
