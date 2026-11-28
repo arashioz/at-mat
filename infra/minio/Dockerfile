@@ -1,7 +1,7 @@
 # Match the source revision used by the original asset environment.
 # Build context is only infra/minio; application assets and env files are excluded.
 FROM golang:1.24.8-alpine3.22 AS build
-RUN apk add --no-cache git ca-certificates
+# RUN apk add --no-cache git ca-certificates
 WORKDIR /src
 RUN git init . \
  && git remote add origin https://github.com/minio/minio.git \
