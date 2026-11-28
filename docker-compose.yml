@@ -8,7 +8,9 @@
 #   - Admin Panel: 3021 (internal 3001)
 #   - Public Site: 3022 (internal 3002)
 #
-# Ports bind to 127.0.0.1 only. Public traffic goes through host Nginx.
+#   - Nginx (public 80/443): atmat-nginx, network_mode: host
+#
+# Ports bind to 127.0.0.1 only. Public traffic goes through the nginx service.
 
 name: atmat
 
@@ -119,6 +121,19 @@ services:
     depends_on:
       backend:
         condition: service_healthy
+
+  # Public entry point (ports 80/443). network_mode: host lets it reach the 127.0.0.1 ports above.
+  # Host nginx must be stopped first: only one process can bind 80/443.
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: atmat-nginx
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - ./deploy/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./deploy/nginx:/etc/nginx/atmat:ro
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+      - /var/www/certbot:/var/www/certbot:ro
 
 volumes:
   mongo-data:
