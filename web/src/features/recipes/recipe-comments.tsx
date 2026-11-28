@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   recipeCommentLimits as limits, type PublicRecipeComment, type RecipeCommentPage,
 } from '../../../../backend/src/recipes/recipe-comments.contract';
+import { CaptchaField } from '../security/captcha-field';
 import './recipe-comments.css';
 
 const date = new Intl.DateTimeFormat('fa-IR', { dateStyle: 'medium', timeZone: 'Asia/Tehran' });
@@ -82,10 +83,12 @@ export function RecipeComments({ slug }: { slug: string }) {
     try {
       const text = JSON.stringify({ name, message });
       if (attempt.current?.text !== text) attempt.current = { text, id: crypto.randomUUID() };
+      const captchaToken = String(data.get('captchaToken') ?? '');
+      const captchaAnswer = String(data.get('captchaAnswer') ?? '').trim();
       const response = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, message, requestId: attempt.current.id }),
+        body: JSON.stringify({ name, message, requestId: attempt.current.id, captchaToken, captchaAnswer }),
         signal: AbortSignal.timeout(10000),
       });
       if (!response.ok) throw new Error('Could not save recipe comment.');
@@ -124,6 +127,7 @@ export function RecipeComments({ slug }: { slug: string }) {
                   onChange={event => setDraft(event.target.value)} placeholder="چطور شد؟" aria-describedby="recipe-comment-limit" />
               </label>
             </fieldset>
+            <CaptchaField disabled={!ready || sending} />
             <div className="r-comments__form-actions">
               <button className="r-comments__submit at-pill" type="submit" disabled={!ready || sending}>
                 {sending ? 'در حال ثبت…' : 'ثبت دیدگاه'}

@@ -8,11 +8,49 @@ const numberWords: Record<string, number> = {
   صفر: 0, یک: 1, دو: 2, سه: 3, چهار: 4, پنج: 5, شش: 6, هفت: 7, هشت: 8,
   نه: 9, ده: 10, یازده: 11, دوازده: 12, سیزده: 13, چهارده: 14, پانزده: 15,
   شانزده: 16, هفده: 17, هجده: 18, نوزده: 19, بیست: 20,
+  سی: 30, چهل: 40, پنجاه: 50, شصت: 60, هفتاد: 70, هشتاد: 80, نود: 90,
+  صد: 100, یکصد: 100, دویست: 200, سیصد: 300, چهارصد: 400, پانصد: 500,
+  ششصد: 600, هفتصد: 700, هشتصد: 800, نهصد: 900, هزار: 1000,
 };
+const numberJoin = /\s+و\s*|\s*و\s+/u;
+const numberWord = '(?:' + Object.keys(numberWords).join('|') + ')';
+const spokenNumber = '(?:منفی\\s+)?' + numberWord + '(?:(?:' + numberJoin.source + ')' + numberWord + ')*';
+const quantity = '(?:[+−-]?\\d+(?:[.,]\\d+)?|' + spokenNumber + ')';
 const servingsPattern = new RegExp(
-  `(?:^|[^\\p{L}\\p{N}.,+−-])([+−-]?\\d+(?:[.,]\\d+)?|${Object.keys(numberWords).join('|')})\\s*نفر(?:ه)?(?=$|[^\\p{L}\\p{N}])`,
+  `(?:^|[^\\p{L}\\p{N}.,+−-])(${quantity})\\s*نفر(?:ه)?(?=$|[^\\p{L}\\p{N}])`,
   'gu',
 );
+const timePattern = new RegExp(
+  `(?:^|[^\\p{L}\\p{N}])(?:(زیر|کمتر از|حد\\s*اکثر|نهایتا|تا|در)\\s+(${quantity})\\s*(دقیقه|ساعت)|(${quantity})\\s*(دقیقه|ساعت)\\s+وقت\\s+دار(?:م|یم))(?=$|[^\\p{L}\\p{N}])`,
+  'gu',
+);
+const durationPattern = /^(?:حدود\s+)?(\d+(?:[.,]\d+)?)\s*(?:(?:تا|[-–—])\s*(\d+(?:[.,]\d+)?)\s*)?(دقیقه|ساعت)$/u;
+
+function parseNumber(value: string) {
+  if (/^[+−-]?\d/u.test(value)) return Number(value.replace('−', '-').replace(',', '.'));
+  const negative = value.startsWith('منفی ');
+  const words = (negative ? value.slice('منفی '.length) : value).split(numberJoin);
+  const amount = words.reduce((sum, word) => sum + numberWords[word], 0);
+  return negative ? -amount : amount;
+}
+
+function requestedTime(text: string) {
+  const last = [...text.matchAll(timePattern)].at(-1);
+  if (!last) return;
+  const [, operator, limit, limitUnit, available, availableUnit] = last;
+  const amount = parseNumber(limit ?? available);
+  if (!Number.isFinite(amount) || amount < 0) return;
+  return { minutes: (limitUnit ?? availableUnit) === 'ساعت' ? amount * 60 : amount, strict: operator === 'زیر' || operator === 'کمتر از' };
+}
+
+function durationInMinutes(duration: string) {
+  const match = normalize(duration).match(durationPattern);
+  if (!match) return;
+  const [, start, end, unit] = match;
+  const upper = Math.max(parseNumber(start), parseNumber(end ?? start));
+  return unit === 'ساعت' ? upper * 60 : upper;
+}
+
 const fa = (n: number) => n.toLocaleString('fa-IR', { maximumFractionDigits: 2 });
 const groups = [
   ['ماهی', 'تن ماهی', 'غذای دریایی', 'دریایی'],
@@ -22,6 +60,8 @@ const groups = [
   ['سویا', 'سس سویا'], ['کنجد', 'ارده'], ['بادام', 'گردو', 'پسته', 'فندق', 'بادام زمینی'],
 ];
 const common = ['سیب زمینی', 'قارچ', 'پیاز', 'سیر', 'ذرت', 'خیار', 'گوجه', 'شوید', 'فلفل', 'خردل', 'اسفناج'];
+const ingredientTerms = new Map(common.map(ingredient => [ingredient, new RegExp(`(?:^|[^\\p{L}\\p{N}])${ingredient}(?=$|[^\\p{L}\\p{N}])`, 'u')]));
+const restriction = /(?:^|(?<=[^\p{L}\p{N}]))(?:بدون|حساسیت به|آلرژی به)\s+([^،,؛;.!؟?]+?)(?=$|[،,؛;.!؟?]|\s+(?:(?:و\s+)?بدون|با|برای|حساسیت به|آلرژی به)\s)/gu;
 const oven = /(?:^|[^\p{L}\p{N}])فر(?=$|[^\p{L}\p{N}])|تنوری/u;
 const flavorTerms: Record<Exclude<RecipeFields['flavor'], ''>, RegExp> = {
   brine: /آب\s*نمک/,
@@ -38,10 +78,12 @@ const dishTerms = [
 
 function requestedRecipe(input: string) {
   // An ingredient mentioned only as an exclusion should not select a dish or flavor.
-  const wanted = input.replace(/(?:بدون|حساسیت به|آلرژی به)\s+[^،؛.!؟]+?(?=$|[،؛.!؟]|\s+(?:با|برای|و بدون)\s)/g, ' ');
+  const wanted = input.replace(restriction, ' ');
   const flavor = Object.entries(flavorTerms).find(([, term]) => term.test(wanted))?.[0];
   const dish = dishTerms.find(term => term.test(wanted));
-  return { flavor, dish };
+  const additions = [...wanted.matchAll(/(?:^|(?<=[^\p{L}\p{N}]))با\s+([^،,؛;.!؟?]+?)(?=$|[،,؛;.!؟?]|\s+(?:با|برای)\s)/gu)].map(match => match[1]);
+  const requiredIngredients = [...ingredientTerms].filter(([, term]) => additions.some(addition => term.test(addition))).map(([ingredient]) => ingredient);
+  return { flavor, dish, requiredIngredients };
 }
 
 export function preferences(messages: KitchenMessage[], prompt: string) {
@@ -49,21 +91,21 @@ export function preferences(messages: KitchenMessage[], prompt: string) {
   const history = normalize([...messages.filter(m => m.role === 'user').map(m => m.text), prompt].join('؛ '));
   const amounts = [...history.matchAll(servingsPattern)];
   const amount = amounts.at(-1)?.[1];
-  const requestedServings = amount ? (numberWords[amount] ?? Number(amount.replace('−', '-').replace(',', '.'))) : 2;
+  const requestedServings = amount ? parseNumber(amount) : 2;
   const invalidServings = !Number.isInteger(requestedServings) || requestedServings < 1 || requestedServings > 12;
   const servings = invalidServings ? 2 : requestedServings;
   const excluded = new Set<string>();
-  const restrictions = [...history.matchAll(/(?:بدون|حساسیت به|آلرژی به)\s*([^؛.!؟\n]{1,65})/g)].map(m => m[1]);
+  const restrictions = [...history.matchAll(restriction)].map(match => match[1]);
   for (const ingredient of [...groups.flat(), ...common]) {
     if (restrictions.some(s => s.includes(ingredient)) || history.includes(`${ingredient} ندارم`) || history.includes(`به ${ingredient} حساسیت`)) {
       const group = groups.find(g => g[0] === ingredient || (history.includes('حساسیت') || history.includes('آلرژی')) && g.includes(ingredient));
       for (const term of group ?? [ingredient]) excluded.add(term);
     }
   }
-  const quick = /سریع|فوری|وقت کم|زیر 20|زیر 15/.test(history);
+  const quick = /سریع|فوری|وقت کم/.test(history);
   const vegetarian = /گیاه خوار|وگان|بدون ماهی|بدون تن/.test(history);
   const noOven = /بدون فر|فر ندارم/.test(history);
-  return { servings, invalidServings, excluded: [...excluded], quick, vegetarian, noOven, history, ...requestedRecipe(input) };
+  return { servings, invalidServings, excluded: [...excluded], quick, vegetarian, noOven, history, timeLimit: requestedTime(history), ...requestedRecipe(input) };
 }
 
 export function recipeAllowed(recipe: PublishedRecipe, excluded: string[]) {
@@ -71,11 +113,22 @@ export function recipeAllowed(recipe: PublishedRecipe, excluded: string[]) {
   return !excluded.some(term => text.includes(term));
 }
 
+export function hasRequiredIngredients(ingredients: string[], required: string[]) {
+  const text = normalize(ingredients.join(' '));
+  return required.every(ingredient => ingredientTerms.get(ingredient)?.test(text));
+}
+
 export function catalogCandidates(catalog: PublishedRecipe[], prefs: ReturnType<typeof preferences>) {
   return catalog.filter(recipe => {
     if (prefs.flavor && recipe.flavor !== prefs.flavor) return false;
     if (prefs.dish && !prefs.dish.test(normalize(`${recipe.category} ${recipe.title}`))) return false;
     if (!recipeAllowed(recipe, prefs.excluded)) return false;
+    if (!hasRequiredIngredients(recipe.ingredients, prefs.requiredIngredients)) return false;
+    if (prefs.timeLimit) {
+      const duration = durationInMinutes(recipe.duration);
+      const { minutes, strict } = prefs.timeLimit;
+      if (!duration || (strict ? duration >= minutes : duration > minutes)) return false;
+    }
     return !prefs.noOven || (!oven.test(normalize(recipe.category)) && !usesOven(recipe.steps));
   });
 }
@@ -135,9 +188,10 @@ export function planFromCatalog(catalog: PublishedRecipe[], messages: KitchenMes
     mode: 'catalog', recipe: null, text: 'راه‌های تماس با تیم ات‌مت در صفحهٔ دربارهٔ ما آمده است.',
     links: [{ title: 'دربارهٔ ما و راه‌های تماس', href: '/about' }], suggestions: [],
   };
-  const cookingRequest = prefs.flavor || prefs.dish || /غذا|رسپی|دستور|آشپزی|بپز|پخت|ناهار|شام|خرید|بخر|نفر|مواد لازم/.test(input)
+  const hasTimeRequest = !!requestedTime(input);
+  const cookingRequest = prefs.flavor || prefs.dish || hasTimeRequest || /غذا|رسپی|دستور|آشپزی|بپز|پخت|ناهار|شام|خرید|بخر|نفر|مواد لازم/.test(input)
     || common.some(ingredient => input.includes(ingredient)) || /(?:^|\s)تن(?=$|[^\p{L}\p{N}])/u.test(input);
-  const followUp = /این|همین|همون|خرید|مرحله|بپز|پخت|نفر|جایگزین|بدون/.test(input) && !/دیگر|دیگه|جدید/.test(input);
+  const followUp = (hasTimeRequest || /این|همین|همون|خرید|مرحله|بپز|پخت|نفر|جایگزین|بدون/.test(input)) && !/دیگر|دیگه|جدید/.test(input);
   if (!cookingRequest && !(previous && followUp)) return {
     mode: 'catalog', recipe: null,
     text: 'برای انتخاب غذا، مقدار مواد و مراحل پخت می‌تونم کمکت کنم. بگو چه موادی داری یا هوس چه غذایی کردی.',
@@ -149,14 +203,20 @@ export function planFromCatalog(catalog: PublishedRecipe[], messages: KitchenMes
   const ranked = safe.map(recipe => {
     const title = normalize(`${recipe.title} ${recipe.category} ${recipe.flavorLabel}`);
     const ingredients = normalize(recipe.ingredients.join(' '));
-    const duration = Math.max(...(normalize(recipe.duration).match(/\d+/g) ?? []).map(Number), 0);
+    const duration = durationInMinutes(recipe.duration) ?? 0;
     const score = words.reduce((n, word) => n + (title.includes(word) ? 3 : ingredients.includes(word) ? 1 : 0), 0)
       + (prefs.quick && duration > 0 && duration <= 20 ? 5 : 0);
     return { recipe, score };
   }).sort((a, b) => b.score - a.score);
   const source = followUp && previous ? safe.find(r => r.slug === previous.sourceSlug) ?? ranked[0]?.recipe
     : /دیگر|دیگه|جدید/.test(input) ? ranked.find(r => r.recipe.slug !== previous?.sourceSlug)?.recipe : ranked[0]?.recipe;
-  if (!source) return { mode: 'catalog', recipe: null, text: 'در مجموعهٔ فعلی، رسپی سازگار با محدودیت‌هایی که گفتی پیدا نکردم. مواد مجاز و زمانی که داری را بنویس تا انتخاب را دقیق‌تر کنیم.', links: [], suggestions: [] };
+  const timeNote = 'زمان رسپی از تنِ آماده حساب می‌شود و زمان جوشاندن قوطی جداست.';
+  if (!source) {
+    const text = prefs.timeLimit
+      ? `در رسپی‌های فعلی، گزینه‌ای سازگار با شرایطت با زمان ${prefs.timeLimit.strict ? 'کمتر از' : 'حداکثر'} ${fa(prefs.timeLimit.minutes)} دقیقه پیدا نکردم. ${timeNote}`
+      : 'در مجموعهٔ فعلی، رسپی سازگار با محدودیت‌هایی که گفتی پیدا نکردم. مواد مجاز و زمانی که داری را بنویس تا انتخاب را دقیق‌تر کنیم.';
+    return { mode: 'catalog', recipe: null, text, links: [], suggestions: [] };
+  }
   const recipe = scaleRecipe(source, prefs.servings);
   const links = [
     { title: `دستور اصلی: ${source.title}`, href: `/recipes/${source.slug}` },
@@ -165,7 +225,7 @@ export function planFromCatalog(catalog: PublishedRecipe[], messages: KitchenMes
   const suggestions = [recipe.servings === 4 ? 'برای ۲ نفر تنظیمش کن' : 'برای ۴ نفر تنظیمش کن', 'لیست خرید این رسپی را بده', 'چطور نگهداریش کنم؟'];
   if (/خرید|بخر/.test(input)) return {
     mode: 'catalog', recipe, links, suggestions: ['قدم‌به‌قدم پخت این غذا را بگو', 'چطور نگهداریش کنم؟'],
-    text: `این فهرست کامل مواد برای ${fa(recipe.servings)} نفر است؛ چیزهایی را که داری در کارت پایین تیک بزن. برای خرید تن، سالم‌بودن قوطی، تاریخ مصرف و ترکیبات روی برچسب را بررسی کن. قیمت یا موجودی فروشگاه‌ها در این دستیار در دسترس نیست.`,
+    text: `این فهرست کامل مواد برای ${fa(recipe.servings)} نفر است؛ چیزهایی را که داری در کارت پایین تیک بزن. برای خرید تن، سالم‌بودن قوطی، تاریخ مصرف و ترکیبات روی برچسب را بررسی کن. قیمت یا موجودی فروشگاه‌ها در این دستیار در دسترس نیست.${prefs.timeLimit ? ' ' + timeNote : ''}`,
   };
   if (/مرحله|قدم|بپز|پخت/.test(input) && previous) return {
     mode: 'catalog', recipe, links, suggestions,
@@ -174,6 +234,6 @@ export function planFromCatalog(catalog: PublishedRecipe[], messages: KitchenMes
   const restrictionNote = prefs.excluded.length ? ' مواد دستور با محدودیت‌های ثبت‌شده تطبیق داده شده‌اند؛ در صورت حساسیت، برچسب همهٔ مواد را هم بررسی کن.' : '';
   return {
     mode: 'catalog', recipe, links, suggestions,
-    text: `از رسپی‌های ات‌مت، «${source.title}» را برایت انتخاب کردم و مقدار مواد را برای ${fa(recipe.servings)} نفر تنظیم کردم.${restrictionNote}${prefs.servings !== 2 ? '\nمقدار مواد به تناسب تعداد نفرات تغییر کرده؛ زمان و اندازهٔ ظرف ممکن است نیاز به تنظیم داشته باشد.' : ''}`,
+    text: `از رسپی‌های ات‌مت، «${source.title}» را برایت انتخاب کردم و مقدار مواد را برای ${fa(recipe.servings)} نفر تنظیم کردم.${restrictionNote}${prefs.servings !== 2 ? '\nمقدار مواد به تناسب تعداد نفرات تغییر کرده؛ زمان و اندازهٔ ظرف ممکن است نیاز به تنظیم داشته باشد.' : ''}${prefs.timeLimit ? ' ' + timeNote : ''}`,
   };
 }

@@ -19,7 +19,7 @@ export default async function AboutPage() {
   const { logo, ideas } = products[0].media;
   const hero = ideas['brine-idea-pasta'];
   return (
-    <CompanyShell logo={logo.url} section="about">
+    <CompanyShell logo={logo.url}>
       <section className="company-hero company-hero--about" aria-labelledby="about-title">
         <div className="company-wrap company-hero__layout">
           <div className="company-hero__copy">

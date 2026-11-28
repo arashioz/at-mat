@@ -1,0 +1,8 @@
+.captcha-field { display: grid; gap: .6rem; }
+.captcha-field__image { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
+.captcha-field__image img { border-radius: 10px; border: 1px solid rgba(8, 36, 56, .14); background: #f3f1e9; }
+.captcha-field__placeholder { font-size: .85rem; min-inline-size: 180px; min-block-size: 60px; display: grid; place-items: center; opacity: .75; }
+.captcha-field__refresh { font: inherit; font-size: .85rem; background: none; border: 0; text-decoration: underline; cursor: pointer; color: inherit; }
+.captcha-field__refresh:disabled { opacity: .5; cursor: default; }
+.captcha-field__input { display: grid; gap: .35rem; font-size: .86rem; font-weight: 700; }
+.captcha-field__input input { font-weight: 400; max-inline-size: 14rem; }

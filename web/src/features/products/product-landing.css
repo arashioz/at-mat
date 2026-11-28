@@ -138,7 +138,8 @@ html.is-grabbing, html.is-grabbing * { cursor: grabbing; user-select: none; }
   border-radius: 0 0 50% 50% / 0 0 30% 30%;
   background:
     linear-gradient(90deg, rgb(4 30 45 / 0.5), transparent 20%, rgb(255 255 255 / 0.3) 40%, transparent 60%, rgb(4 30 45 / 0.55)),
-    var(--wrap) 110% 50% / 200% 100% repeat-x;
+    var(--wrap) 110% 50% / 200% 100% repeat-x,
+    #1a4b6c; /* fallback color if wrap image fails to load */
   filter: drop-shadow(0 10cqw 7cqw rgb(4 30 45 / 0.35));
 }
 .b-poster__lid {
@@ -379,6 +380,10 @@ html.is-grabbing, html.is-grabbing * { cursor: grabbing; user-select: none; }
   background:
     radial-gradient(ellipse at 22% 10%, color-mix(in srgb, var(--brine-blue) 24%, transparent), transparent 60%),
     radial-gradient(ellipse at 55% 48%, transparent 32%, color-mix(in srgb, var(--brine-navy) 38%, transparent) 100%);
+}
+
+@media (max-width: 899px), (pointer: coarse) {
+  .b-page .brine-current canvas { display: none; }
 }
 
 .b-loader__count { color: var(--hero-ink, var(--brine-foam)); }

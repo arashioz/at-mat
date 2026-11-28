@@ -1,10 +1,11 @@
 import { Transform, type TransformFnParams } from 'class-transformer';
 import { IsMongoId, IsOptional, IsString, IsUUID, Length } from 'class-validator';
+import { CaptchaFieldsDto } from '../../common/captcha/captcha.dto';
 import { recipeCommentLimits as limits } from '../recipe-comments.contract';
 
 const trim = ({ value }: TransformFnParams) => typeof value === 'string' ? value.trim() : value;
 
-export class CreateRecipeCommentDto {
+export class CreateRecipeCommentDto extends CaptchaFieldsDto {
   @IsUUID('4')
   requestId: string;
 

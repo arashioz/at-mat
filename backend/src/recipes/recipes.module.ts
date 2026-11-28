@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
+import { CaptchaModule } from '../common/captcha/captcha.module';
 import { StorageModule } from '../storage/storage.module';
 import { UsersModule } from '../users/users.module';
 import { RecipeCommentsService } from './recipe-comments.service';
@@ -12,7 +13,7 @@ import { RecipeComment, RecipeCommentSchema } from './schemas/recipe-comment.sch
   imports: [MongooseModule.forFeature([
     { name: RecipeOverlay.name, schema: RecipeOverlaySchema },
     { name: RecipeComment.name, schema: RecipeCommentSchema },
-  ]), StorageModule, UsersModule],
+  ]), StorageModule, UsersModule, CaptchaModule],
   controllers: [RecipesController, PublicRecipesController],
   providers: [RecipesService, RecipeCommentsService],
   exports: [RecipesService],

@@ -6,7 +6,7 @@ import { AdminIcon } from '../../components/AdminIcon';
 import { AdminSearch, CollectionState, faCount, normalizeQuery } from '../../components/AdminForms';
 import { AdminRecords, type AdminRecordColumn } from '../../components/AdminRecords';
 import { AppShell, useAdminWorkspace } from '../../components/AppShell';
-import { apiFetch, type Customer } from '../../lib/api';
+import { apiFetch, setCustomerActive, type Customer } from '../../lib/api';
 import { CUSTOMER_EDITORS } from '../../lib/navigation';
 import { useCollection } from '../../lib/use-collection';
 
@@ -30,7 +30,20 @@ function Customers() {
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState('');
   const [saveError, setSaveError] = useState('');
+  const [selectedId, setSelectedId] = useState('');
+  const [statusSaving, setStatusSaving] = useState(false);
+  const [statusError, setStatusError] = useState('');
   const edit = CUSTOMER_EDITORS.includes(user.role);
+  const selected = items.find(item => item._id === selectedId);
+
+  async function toggleStatus(customer: Customer) {
+    setStatusSaving(true); setStatusError('');
+    try {
+      const updated = await setCustomerActive(token, customer._id, !customer.isActive);
+      setItems(previous => previous.map(item => item._id === updated._id ? updated : item));
+    } catch (err) { setStatusError(err instanceof Error ? err.message : 'تغییر وضعیت انجام نشد.'); }
+    finally { setStatusSaving(false); }
+  }
 
   async function create(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -66,8 +79,20 @@ function Customers() {
     <section className="admin-panel">
       <div className="admin-panel-head"><div><h2>فهرست مشتریان</h2>{!loading && !error && <p role="status">{faCount(visible.length)} مشتری</p>}</div><AdminSearch value={query} onChange={setQuery} label="جست‌وجوی مشتری" placeholder="نام، شماره یا شهر" /></div>
       <CollectionState loading={loading} error={error} empty={!visible.length ? (query ? 'مشتری با این مشخصات پیدا نشد.' : 'هنوز مشتری ثبت نشده است.') : undefined} onRetry={refresh} />
-      {visible.length > 0 && <AdminRecords items={visible} columns={columns} label="فهرست مشتریان" />}
+      {visible.length > 0 && <AdminRecords items={visible} columns={columns} label="فهرست مشتریان" onSelect={item => { setSelectedId(item._id); setStatusError(''); }} selectedId={selectedId} />}
     </section>
+    {selected && <section className="admin-panel" aria-label="جزئیات مشتری">
+      <div className="admin-panel-head"><div><h2>{selected.name}</h2><p>{TYPES[selected.type] ?? selected.type}</p></div>
+        {edit && <button type="button" className={`admin-button ${selected.isActive ? 'admin-button--danger' : 'admin-button--primary'}`} disabled={statusSaving} onClick={() => toggleStatus(selected)}>{statusSaving ? 'در حال ذخیره…' : selected.isActive ? 'غیرفعال کردن' : 'فعال کردن'}</button>}
+      </div>
+      <dl className="admin-detail-list">
+        <div><dt>موبایل</dt><dd><bdi>{selected.phone}</bdi></dd></div>
+        <div><dt>شهر</dt><dd>{selected.city || '—'}</dd></div>
+        <div className="admin-form-wide"><dt>آدرس</dt><dd>{selected.address || '—'}</dd></div>
+        <div><dt>وضعیت</dt><dd><span className={`admin-chip ${selected.isActive ? 'admin-chip--live' : ''}`}>{selected.isActive ? 'فعال' : 'غیرفعال'}</span></dd></div>
+      </dl>
+      {statusError && <p role="alert" className="admin-alert admin-alert--error">{statusError}</p>}
+    </section>}
   </div>;
 }
 

@@ -1,11 +1,12 @@
 import { Transform, Type, type TransformFnParams } from 'class-transformer';
 import { IsBoolean, IsEmail, IsIn, IsInt, IsOptional, IsString, IsUrl, IsUUID, Matches, Max, MaxLength, Min, MinLength, ValidateIf } from 'class-validator';
+import { CaptchaFieldsDto } from '../common/captcha/captcha.dto';
 import { collaborationKinds, employmentAreas, type CollaborationKind } from '../common/collaboration';
 import { normalizePhone, PHONE_REGEX } from '../common/utils/phone.util';
 
 const trim = ({ value }: TransformFnParams) => typeof value === 'string' ? value.trim() : value;
 
-export class CreateCollaborationDto {
+export class CreateCollaborationDto extends CaptchaFieldsDto {
   @IsUUID('4')
   requestId: string;
 
