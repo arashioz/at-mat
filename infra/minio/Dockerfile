@@ -8,10 +8,11 @@ RUN git init . \
  && git fetch --depth 1 origin 7aac2a2c5b7c882e68c1ce017d8256be2feea27f \
  && git checkout --detach FETCH_HEAD
 # A pipe also falls back after HTTP 403; Go's comma default only handles 404/410.
-ARG GOPROXY="https://proxy.golang.org|https://goproxy.cn|direct"
+ARG GOPROXY="https://goproxy.cn|https://proxy.golang.org"
 RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
-    CGO_ENABLED=0 GOPROXY="${GOPROXY}" go build -p 2 -trimpath -o /out/minio .
+    go env -w GOPROXY="${GOPROXY}" && \
+    CGO_ENABLED=0 go build -p 2 -trimpath -o /out/minio .
 
 FROM debian:bookworm-slim
 RUN apt-get update \
