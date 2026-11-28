@@ -16,7 +16,7 @@ RUN git init . \
     && git checkout --detach FETCH_HEAD
 
 # Iranian Go proxy + fallbacks
-ARG GOPROXY="https://mirror-go.pkg.shecan.ir/,https://goproxy.cn,https://proxy.golang.org"
+ARG GOPROXY="https://goproxy.parmincloud.ir"
 
 RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
