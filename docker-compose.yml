@@ -32,8 +32,8 @@ services:
 
   minio:
     image: at-mat/minio:7aac2a2
-    build:
-      context: ./infra/minio
+    # Prebuilt image loaded with `docker load`. Never build MinIO from source here.
+    pull_policy: never
     container_name: atmat-minio
     restart: unless-stopped
     command: ["server", "/data", "--console-address", ":9001"]
