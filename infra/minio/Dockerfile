@@ -4,9 +4,12 @@
 
 FROM golang:1.24.8-alpine3.22 AS build-deps
 
-# Kargadan's Alpine proxy preserves upstream APK signatures.
-ARG ALPINE_MIRROR=https://mirror.kargadan.ir/repository/alpine-proxy
-RUN sed -i "s|https://dl-cdn.alpinelinux.org/alpine|${ALPINE_MIRROR}|g" /etc/apk/repositories \
+# Iranian Alpine mirror (main + community repositories for the Alpine version).
+ARG ALPINE_MIRROR=http://mirror-linux.runflare.com/alpine
+ARG ALPINE_VERSION=v3.22
+RUN printf '%s\n%s\n' \
+        "${ALPINE_MIRROR}/${ALPINE_VERSION}/main" \
+        "${ALPINE_MIRROR}/${ALPINE_VERSION}/community" > /etc/apk/repositories \
     && apk add --no-cache git ca-certificates
 
 FROM build-deps AS build
@@ -17,8 +20,8 @@ RUN git init . \
     && git fetch --depth 1 origin 7aac2a2c5b7c882e68c1ce017d8256be2feea27f \
     && git checkout --detach FETCH_HEAD
 
-# Keep the existing Iranian Go proxy; retain checksums and upstream fallbacks.
-ARG GOPROXY="https://goproxy.parmincloud.ir|https://proxy.golang.org|direct"
+# Iranian Go proxy (checksum verification via GOSUMDB stays enabled).
+ARG GOPROXY="https://mirror-go.runflare.com"
 
 RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
