@@ -21,10 +21,11 @@ RUN npm ci
 COPY admin-web/ ./
 # admin-web imports shared code, styles and fonts from the sibling web/ and backend/ trees:
 # web/src/{features/editorial,features/brine,features/articles,styles,fonts} and
-# backend/src/{common,recipes}. The context root is required for those relative imports.
+# backend/src/{common,recipes,admin-assistant/assistant.contract.ts}. The context root is required for those relative imports.
 COPY backend/src/common /app/backend/src/common
 COPY backend/src/recipes/recipe.types.ts /app/backend/src/recipes/recipe.types.ts
 COPY backend/src/recipes/recipe-publication.ts /app/backend/src/recipes/recipe-publication.ts
+COPY backend/src/admin-assistant/assistant.contract.ts /app/backend/src/admin-assistant/assistant.contract.ts
 COPY web/src /app/web/src
 RUN npm run build \
  && chown -R node:node /app
