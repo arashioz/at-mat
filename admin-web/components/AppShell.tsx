@@ -14,6 +14,13 @@ type Session = { token: string; user: AuthUser; features: Record<string, boolean
 
 // Shared across page-level AppShell instances, so client-side navigation keeps the verified session
 // instead of unmounting the workspace and refetching /auth/me and /features/me on every route change.
+// Scroll positions of the navigation lists, restored when a new AppShell mounts after route changes.
+let railScroll = 0;
+let drawerScroll = 0;
+function restoreScroll(saved: () => number, element: HTMLElement | null) {
+  if (element) element.scrollTop = saved();
+}
+
 let cachedSession: Session | null = null;
 function readCachedSession(): Session | null {
   if (typeof window === 'undefined' || !cachedSession) return null;
@@ -156,7 +163,7 @@ export function AppShell({ title, description, eyebrow, actions, children, hideP
     <SessionContext.Provider value={{ ...session, logout }}>
       <a className="admin-skip" href="#admin-main">رفتن به محتوای اصلی</a>
       <div className="admin-shell">
-        <aside className="admin-rail">
+        <aside className="admin-rail" ref={element => restoreScroll(() => railScroll, element)} onScroll={event => { railScroll = event.currentTarget.scrollTop; }}>
           <Link className="admin-rail-brand" href="/dashboard" aria-label="پیشخوان ات‌مت">
             <BrandLogo decorative /><span>میز کار ات‌مت</span>
           </Link>
@@ -195,7 +202,7 @@ export function AppShell({ title, description, eyebrow, actions, children, hideP
         <dialog ref={mobileMenu} id="admin-sections-drawer" className="admin-sections-drawer" aria-labelledby="admin-drawer-title"
           onClose={() => { setMenuOpen(false); menuButton.current?.focus(); }}
           onClick={event => { if (event.target === event.currentTarget) mobileMenu.current?.close(); }}>
-          <div className="admin-drawer-content">
+          <div className="admin-drawer-content" ref={element => restoreScroll(() => drawerScroll, element)} onScroll={event => { drawerScroll = event.currentTarget.scrollTop; }}>
             <header className="admin-drawer-head"><div><p className="admin-kicker">میز کار ات‌مت</p><h2 id="admin-drawer-title">همهٔ بخش‌ها</h2></div><button type="button" className="admin-icon-button" aria-label="بستن منوی بخش‌ها" onClick={() => mobileMenu.current?.close()}><AdminIcon name="close" /></button></header>
             <nav aria-label="همهٔ بخش‌های مدیریت">
               {sections.filter(([id]) => id !== 'account').map(([id, label]) => {
