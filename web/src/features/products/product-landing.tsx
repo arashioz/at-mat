@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import { RecipeComments } from '../recipes/recipe-comments';
 import { BrineCurrent } from '@/features/brine/brine-current';
 import { WeightBadge } from '@/features/brine/weight-badge';
 import { IngredientTabs } from '@/features/brine/ingredient-tabs';
@@ -135,6 +136,7 @@ export async function ProductLanding({ product, staticMode }: { product: FlavorD
             })}
           </ol> : <p className="b-recipes__note"><a href="/recipes" className="r-text-link">همهٔ دستورهای پخت</a></p>}
         </section>
+        <RecipeComments slug={product.slug} kind="flavor" />
       </main>
 
       <SiteFooter logo={media.logo.url} flavor={product.slug} headline={copy.headline} />

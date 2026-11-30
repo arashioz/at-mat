@@ -8,7 +8,8 @@ import { KitchenLoginDto, KitchenRegisterDto } from './kitchen.dto';
 
 const digest = (value: string) => createHash('sha256').update(value).digest('hex');
 const dummyHash = bcrypt.hashSync('not-a-real-member-password', 12);
-export const publicMember = (member: KitchenMember) => ({ id: member._id.toString(), name: member.name, guest: member.guest });
+// First-party session/profile only. Public comment responses use their own smaller projection.
+export const publicMember = (member: KitchenMember) => ({ id: member._id.toString(), name: member.name, guest: member.guest, email: member.email ?? '', phone: member.phone ?? '', city: member.city ?? '', bio: member.bio ?? '' });
 
 @Injectable()
 export class KitchenAuthService implements OnModuleInit {
@@ -40,7 +41,8 @@ export class KitchenAuthService implements OnModuleInit {
     const token = this.token(header);
     if (!token) return null;
     const session = await this.sessions.findOne({ tokenHash: digest(token), expiresAt: { $gt: new Date() } }).lean();
-    return session ? this.members.findById(session.memberId).lean() : null;
+    const member = session ? await this.members.findById(session.memberId).lean() : null;
+    return member?.isActive === false || member?.isSample === true ? null : member;
   }
   async require(header?: string) {
     const member = await this.optional(header);
@@ -48,6 +50,7 @@ export class KitchenAuthService implements OnModuleInit {
     return member;
   }
   private async issue(member: KitchenMember) {
+    await this.members.updateOne({ _id: member._id }, { $set: { lastLoginAt: new Date() } });
     const token = randomBytes(32).toString('hex');
     await this.sessions.create({ tokenHash: digest(token), memberId: member._id, expiresAt: new Date(Date.now() + 30 * 86400000) });
     return { user: publicMember(member), token };
@@ -79,7 +82,7 @@ export class KitchenAuthService implements OnModuleInit {
     if (Buffer.byteLength(dto.password, 'utf8') > 72) throw new BadRequestException('رمز عبور بیش از حد بلند است.');
     const member = await this.members.findOne({ email: dto.email, guest: false }).select('+passwordHash');
     const valid = await bcrypt.compare(dto.password, member?.passwordHash ?? dummyHash);
-    if (!member || !valid) throw new UnauthorizedException('ایمیل یا رمز عبور درست نیست.');
+    if (!member || !member.passwordHash || !valid || member.isActive === false || member.isSample === true) throw new UnauthorizedException('ایمیل یا رمز عبور درست نیست یا حساب غیرفعال است.');
     const guest = await this.optional(header);
     if (guest?.guest) {
       // Only the bearer-owned guest history can move into the authenticated account.

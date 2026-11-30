@@ -4,6 +4,8 @@ import { useState, type FormEvent } from 'react';
 import { AppShell, useAdminWorkspace } from '../../components/AppShell';
 import { AdminIcon } from '../../components/AdminIcon';
 import { apiFetch, ROLE_LABELS } from '../../lib/api';
+import { ADMIN_ROLES } from '../../lib/navigation';
+import { ContentKeysSettings } from './ContentKeysSettings';
 
 function Account() {
   const { user, token, logout } = useAdminWorkspace();
@@ -36,6 +38,7 @@ function Account() {
       <div className="admin-panel-head"><div><h2>مشخصات حساب</h2><p>حسابی که با آن وارد میز کار شده‌ای.</p></div><button className="admin-button admin-button--secondary" onClick={logout} type="button"><AdminIcon name="logout" size={17} />خروج</button></div>
       <dl className="admin-account-details"><div><dt>نام</dt><dd>{user.fullName}</dd></div><div><dt>نقش</dt><dd>{ROLE_LABELS[user.role]}</dd></div>{user.email && <div><dt>ایمیل</dt><dd><bdi>{user.email}</bdi></dd></div>}{user.phone && <div><dt>موبایل</dt><dd><bdi>{user.phone}</bdi></dd></div>}</dl>
     </section>
+    {ADMIN_ROLES.includes(user.role) && <ContentKeysSettings />}
     <section className="admin-panel">
       <div className="admin-panel-head"><div><h2>تغییر رمز عبور</h2><p>رمز فعلی و رمز جدید حساب را وارد کن.</p></div></div>
       <form className="admin-form-grid" method="post" onSubmit={updatePassword}>
@@ -51,5 +54,5 @@ function Account() {
 }
 
 export default function AccountPage() {
-  return <AppShell title="حساب کاربری" description="مشخصات حساب و رمز عبور ورود به میز کار."><Account /></AppShell>;
+  return <AppShell title="حساب کاربری" description="مشخصات حساب و تنظیمات ورود به میز کار."><Account /></AppShell>;
 }

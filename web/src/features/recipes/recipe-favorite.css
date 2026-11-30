@@ -1,0 +1,8 @@
+.r-favorite { display: grid; gap: .5rem; margin-block: 1rem; }
+.r-favorite__button { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; inline-size: fit-content; padding: .75rem 1rem; border-radius: 999px; border: 1px solid currentColor; background: transparent; color: inherit; font-size: .85rem; cursor: pointer; }
+.r-favorite__button svg { inline-size: 20px; block-size: 20px; }
+.r-favorite__button[aria-pressed='true'] { color: #145743; background: #edf5ed; }
+.r-favorite > p { font-size: .8rem; }
+.r-favorite__dialog { inline-size: min(30rem, calc(100% - 1.5rem)); max-block-size: calc(100dvh - 2rem); padding: 1.25rem; border: 1px solid #b8cdbf; border-radius: 1.25rem; background: #faf8ee; color: #123c33; overflow-y: auto; }
+.r-favorite__dialog::backdrop { background: #08243877; }
+.r-favorite__close { margin-inline-start: auto; margin-block-end: .5rem; }

@@ -9,6 +9,7 @@ const methods: [RegExp, string[]][] = [
   [/^conversations$/, ['GET']], [/^conversations\/[a-f0-9-]{36}$/, ['GET', 'PUT']],
   [/^conversations\/[a-f0-9-]{36}\/messages$/, ['POST']],
   [/^saved$/, ['GET', 'POST']], [/^saved\/[a-f0-9]{24}$/, ['DELETE']],
+  [/^profile$/, ['PUT']], [/^favorites$/, ['GET']], [/^favorites\/[a-z0-9]+(?:-[a-z0-9]+)*$/, ['GET', 'PUT', 'DELETE']],
 ];
 async function proxy(request: NextRequest, context: { params: Promise<{ path: string[] }> }) {
   const path = (await context.params).path.join('/');
@@ -31,7 +32,7 @@ async function proxy(request: NextRequest, context: { params: Promise<{ path: st
       body = await request.text();
       if (Buffer.byteLength(body) > 12000) return NextResponse.json({ message: 'پیام بیش از حد بلند است.' }, { status: 413 });
     }
-    const upstream = await fetch(`${api}/public/kitchen/${path}`, {
+    const upstream = await fetch(`${api}/public/kitchen/${path}${request.nextUrl.search}`, {
       method: request.method, cache: 'no-store', signal: AbortSignal.timeout(40000),
       headers: { 'Content-Type': 'application/json', ...(token && { Authorization: `Bearer ${token}` }) }, body,
     });

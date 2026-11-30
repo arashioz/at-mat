@@ -5,6 +5,9 @@ import {
   recipeCommentLimits as limits, type PublicRecipeComment, type RecipeCommentPage,
 } from '../../../../backend/src/recipes/recipe-comments.contract';
 import { CaptchaField } from '../security/captcha-field';
+import Link from 'next/link';
+import { kitchenApi } from '../kitchen/api';
+import type { Member, Session } from '../kitchen/types';
 import './recipe-comments.css';
 
 const date = new Intl.DateTimeFormat('fa-IR', { dateStyle: 'medium', timeZone: 'Asia/Tehran' });
@@ -21,13 +24,15 @@ async function getComments(endpoint: string, signal?: AbortSignal): Promise<Reci
   return response.json() as Promise<RecipeCommentPage>;
 }
 
-export function RecipeComments({ slug }: { slug: string }) {
-  const endpoint = `/api/recipes/${encodeURIComponent(slug)}/comments`;
+export function RecipeComments({ slug, kind = 'recipe' }: { slug: string; kind?: 'recipe' | 'article' | 'flavor' }) {
+  const endpoint = `/api/comments?kind=${kind}&slug=${encodeURIComponent(slug)}`;
   const [comments, setComments] = useState<PublicRecipeComment[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [loadState, setLoadState] = useState<'loading' | 'error' | 'ready'>('loading');
   const [reload, setReload] = useState(0);
   const [ready, setReady] = useState(false);
+  const [member, setMember] = useState<Member | null>(null);
+  const [captchaRound, setCaptchaRound] = useState(0);
   const [loadingMore, setLoadingMore] = useState(false);
   const [moreError, setMoreError] = useState(false);
   const [sending, setSending] = useState(false);
@@ -35,6 +40,7 @@ export function RecipeComments({ slug }: { slug: string }) {
   const [feedback, setFeedback] = useState<{ kind: 'error' | 'success'; message: string }>();
   const pending = useRef(false);
   const attempt = useRef<{ text: string; id: string } | undefined>(undefined);
+  useEffect(() => { let current = true; kitchenApi<Session>('session').then(session => { if (current) setMember(session.user); }).catch(() => {}); return () => { current = false; }; }, []);
 
   useEffect(() => {
     setReady(true);
@@ -42,7 +48,7 @@ export function RecipeComments({ slug }: { slug: string }) {
     const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]);
     getComments(endpoint, signal).then(page => {
       if (controller.signal.aborted) return;
-      setComments(current => mergeComments(current, page.items));
+      setComments(page.items);
       setCursor(page.nextCursor);
       setLoadState('ready');
     }).catch(() => {
@@ -56,7 +62,7 @@ export function RecipeComments({ slug }: { slug: string }) {
     setLoadingMore(true);
     setMoreError(false);
     try {
-      const page = await getComments(`${endpoint}?before=${encodeURIComponent(cursor)}`);
+      const page = await getComments(`${endpoint}&before=${encodeURIComponent(cursor)}`);
       setComments(current => mergeComments(current, page.items));
       setCursor(page.nextCursor);
     } catch {
@@ -71,7 +77,7 @@ export function RecipeComments({ slug }: { slug: string }) {
     if (!ready || pending.current) return;
     setFeedback(undefined);
     const data = new FormData(event.currentTarget);
-    const name = String(data.get('name') ?? '').trim();
+    const name = member && !member.guest ? member.name : String(data.get('name') ?? '').trim();
     const message = draft.trim();
     if (name.length < limits.nameMin || message.length < limits.messageMin) {
       setFeedback({ kind: 'error', message: 'نام نمایشی و متن دیدگاه رو کامل کن.' });
@@ -88,38 +94,39 @@ export function RecipeComments({ slug }: { slug: string }) {
       const response = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, message, requestId: attempt.current.id, captchaToken, captchaAnswer }),
+        body: JSON.stringify({ name, message, email: String(data.get('email') ?? '').trim(), requestId: attempt.current.id, captchaToken, captchaAnswer }),
         signal: AbortSignal.timeout(10000),
       });
-      if (!response.ok) throw new Error('Could not save recipe comment.');
-      const comment = await response.json() as PublicRecipeComment;
-      setComments(current => mergeComments([comment], current));
+      const result = await response.json();
+      if (!response.ok) throw new Error(typeof result.message === 'string' ? result.message : 'ثبت دیدگاه انجام نشد. دوباره بررسی کن.');
       setDraft('');
-      setFeedback({ kind: 'success', message: 'دیدگاهت ثبت شد.' });
+      setFeedback({ kind: 'success', message: 'دیدگاهت دریافت شد و پس از تأیید تیم ات‌مت نمایش داده می‌شود.' });
       attempt.current = undefined;
-    } catch {
-      setFeedback({ kind: 'error', message: 'ثبت دیدگاه انجام نشد. متن را نگه داشتیم، دوباره تلاش کن.' });
+    } catch (error) {
+      setFeedback({ kind: 'error', message: error instanceof Error ? error.message : 'ثبت دیدگاه انجام نشد. متن را نگه داشتیم، دوباره تلاش کن.' });
     } finally {
       pending.current = false;
       setSending(false);
+      setCaptchaRound(value => value + 1);
     }
   }
 
   return (
-    <section className="r-comments" id="recipe-comments" aria-labelledby="recipe-comments-title">
+    <section className="r-comments" id={kind === 'recipe' ? 'recipe-comments' : 'comments'} aria-labelledby="recipe-comments-title">
       <div className="r-comments__inner">
         <header className="r-comments__head">
           <h2 id="recipe-comments-title">دیدگاه‌ها</h2>
-          <p>این رسپی رو امتحان کردی؟ تجربه یا نکته‌ات رو بنویس.</p>
+          <p>{kind === 'recipe' ? 'این رسپی رو امتحان کردی؟ تجربه یا نکته‌ات رو بنویس.' : 'تجربه، پرسش یا نظرت را با ما در میان بگذار.'}</p>
         </header>
         <div className="r-comments__layout">
           <form className="r-comments__form" method="post" onSubmit={submit} aria-busy={sending}>
             <fieldset disabled={!ready || sending}>
-              <label className="r-comments__field">
+              {member && !member.guest ? <p className="r-comments__note">دیدگاه با نام <strong>{member.name}</strong> ثبت می‌شود.</p> : <><label className="r-comments__field">
                 <span>نام نمایشی</span>
                 <input className="at-control" name="name" dir="auto" autoComplete="nickname" required
                   minLength={limits.nameMin} maxLength={limits.nameMax} placeholder="نامی که کنار دیدگاهت دیده می‌شه" />
               </label>
+              <label className="r-comments__field"><span>ایمیل <small>اختیاری؛ نمایش داده نمی‌شود</small></span><input className="at-control" type="email" name="email" dir="ltr" autoComplete="email" maxLength={254} /></label><p className="r-comments__note">بدون حساب هم می‌توانی دیدگاه بنویسی. <Link href="/account">ورود یا ساخت حساب</Link></p></>}
               <label className="r-comments__field">
                 <span>دیدگاهت</span>
                 <textarea className="at-control" name="message" dir="auto" rows={4} required
@@ -127,7 +134,8 @@ export function RecipeComments({ slug }: { slug: string }) {
                   onChange={event => setDraft(event.target.value)} placeholder="چطور شد؟" aria-describedby="recipe-comment-limit" />
               </label>
             </fieldset>
-            <CaptchaField disabled={!ready || sending} />
+            <CaptchaField key={captchaRound} disabled={!ready || sending} />
+            <p className="r-comments__note">دیدگاه‌ها پس از بررسی و تأیید منتشر می‌شوند.</p>
             <div className="r-comments__form-actions">
               <button className="r-comments__submit at-pill" type="submit" disabled={!ready || sending}>
                 {sending ? 'در حال ثبت…' : 'ثبت دیدگاه'}

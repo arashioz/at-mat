@@ -1,6 +1,7 @@
 node_modules
 dist
 .next
+.next-dev
 .env
 .env.*
 !.env.example
@@ -14,7 +15,7 @@ Brand Assets/
 Brand Assets */
 **/Brand Assets/
 **/Brand Assets */
-./object.txt
+/object.txt
 # Assets are delivered separately, including the API-managed image manifest.
 /assets/
 /web/src/fonts/

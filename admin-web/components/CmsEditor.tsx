@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type ChangeEvent, type ReactNode, type RefObject } from 'react';
+import { useEffect, useId, useRef, useState, type ChangeEvent, type ReactNode, type RefObject } from 'react';
 import { PAGE_TEXT_MAX_LENGTH } from '../../backend/src/common/content-copy';
 import { AdminSearch, faCount, normalizeQuery } from './AdminForms';
 import { AdminIcon } from './AdminIcon';
@@ -25,6 +25,14 @@ export function CmsSections<Id extends string>({ sections, current, onSelect, la
   const previous = sections[index - 1];
   const next = sections[index + 1];
   const progress = `${faCount(index + 1)} از ${faCount(sections.length)}`;
+  useEffect(() => {
+    const active = nav.current?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (active && nav.current) {
+      const bounds = nav.current.getBoundingClientRect();
+      const item = active.getBoundingClientRect();
+      if (item.left < bounds.left || item.right > bounds.right) active.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
+  }, [current]);
 
   function select(id: Id, fromFooter = false) {
     onSelect(id);
@@ -37,16 +45,6 @@ export function CmsSections<Id extends string>({ sections, current, onSelect, la
     <div className="cms-editor-layout">
       <nav className="cms-section-nav" aria-label={label} ref={nav}>
         <p>بخش‌های ویرایش <small>{progress}</small></p>
-        <label className="admin-field cms-section-select">
-          <span>رفتن به بخش <small>{progress}</small></span>
-          <select className="admin-input" value={current} aria-controls={contentId} disabled={disabled}
-            onChange={event => {
-              const section = sections.find(item => item.id === event.target.value);
-              if (section) select(section.id);
-            }}>
-            {sections.map(section => <option key={section.id} value={section.id}>{section.label}</option>)}
-          </select>
-        </label>
         <div className="cms-section-links">
           {sections.map(section => (
             <button key={section.id} type="button" aria-controls={contentId} aria-pressed={current === section.id}
@@ -120,6 +118,16 @@ export function CmsEditorToolbar({ record, dirty, working, error, notice, onSave
   const published = record?.status === 'published';
   const pending = record?.hasUnpublishedChanges;
   const canPublish = dirty || Boolean(record && (!published || pending));
+  useEffect(() => {
+    function saveShortcut(event: KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 's') {
+        event.preventDefault();
+        if (!working && dirty) onSave();
+      }
+    }
+    document.addEventListener('keydown', saveShortcut);
+    return () => document.removeEventListener('keydown', saveShortcut);
+  }, [dirty, working, onSave]);
   const status = working ? 'در حال انجام…'
     : dirty ? 'تغییرات ذخیره نشده‌اند.'
     : pending ? 'نسخهٔ تازه آمادهٔ بازبینی است.'
@@ -127,14 +135,14 @@ export function CmsEditorToolbar({ record, dirty, working, error, notice, onSave
     : record ? 'پیش‌نویس ذخیره شده است.' : 'با وارد کردن عنوان شروع کنید.';
 
   return (
-    <div className="admin-editor-toolbar cms-toolbar">
+    <div className="admin-editor-toolbar cms-toolbar" data-dirty={dirty || undefined} aria-busy={working}>
       {(error || notice) && <div className="cms-toolbar-feedback">
         {error && <p className="admin-alert admin-alert--error" role="alert">{error}</p>}
         {notice && <p className="admin-alert" role="status">{notice}</p>}
       </div>}
-      <p className="admin-muted" aria-live="polite">{status}</p>
+      <p className="cms-save-status" aria-live="polite"><span aria-hidden="true" />{status}</p>
       <div className="admin-actions">
-        <button type="button" className="admin-button admin-button--secondary" disabled={working || !dirty} onClick={onSave}>ذخیرهٔ پیش‌نویس</button>
+        <button type="button" className="admin-button admin-button--secondary" disabled={working || !dirty} onClick={onSave} title="ذخیرهٔ پیش‌نویس · Ctrl+S یا ⌘S"><AdminIcon name="check" size={16} />ذخیرهٔ پیش‌نویس</button>
         <button type="button" className="admin-button admin-button--primary" disabled={working || !canPublish} onClick={onPublish}>
           {dirty ? 'ذخیره و انتشار' : published ? 'انتشار تغییرات' : 'انتشار روی سایت'}
         </button>

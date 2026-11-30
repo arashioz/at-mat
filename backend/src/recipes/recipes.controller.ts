@@ -4,10 +4,7 @@ import { Roles } from '../common/decorators/roles.decorator';
 import { Role } from '../common/enums/role.enum';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
-import { CaptchaService } from '../common/captcha/captcha.service';
-import { CreateRecipeCommentDto, RecipeCommentsQueryDto } from './dto/recipe-comment.dto';
 import { CreateRecipeDto, RecipeRevisionDto, SaveRecipeDraftDto } from './dto/recipe.dto';
-import { RecipeCommentsService } from './recipe-comments.service';
 import { RecipesService } from './recipes.service';
 
 @ApiTags('Public Recipes')
@@ -15,8 +12,6 @@ import { RecipesService } from './recipes.service';
 export class PublicRecipesController {
   constructor(
     private readonly recipes: RecipesService,
-    private readonly comments: RecipeCommentsService,
-    private readonly captcha: CaptchaService,
   ) {}
 
   @Get()
@@ -25,17 +20,6 @@ export class PublicRecipesController {
   @Get(':slug')
   one(@Param('slug') slug: string) { return this.recipes.publicOne(slug); }
 
-  @Get(':slug/comments')
-  @Header('Cache-Control', 'no-store')
-  listComments(@Param('slug') slug: string, @Query() query: RecipeCommentsQueryDto) {
-    return this.comments.list(slug, query.before);
-  }
-
-  @Post(':slug/comments')
-  postComment(@Param('slug') slug: string, @Body() dto: CreateRecipeCommentDto) {
-    this.captcha.verify(dto.captchaToken, dto.captchaAnswer);
-    return this.comments.create(slug, dto);
-  }
 }
 
 @ApiTags('Recipes CMS')

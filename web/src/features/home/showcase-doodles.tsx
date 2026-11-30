@@ -42,7 +42,7 @@ const designs: Record<string, Design> = {
     ],
   },
   smoked: {
-    color: '#4d3269', light: '#bd6499', shade: '#241534',
+    color: '#303334', light: '#505453', shade: '#151819',
     marks: [
       { name: 'smoke', crop: [8, 31, 249, 392], angle: -15, position: [21, 34], mobile: [15, 32] },
       { name: 'fire', crop: [739, 668, 282, 323], angle: 9, position: [78, 63], mobile: [83, 74] },
@@ -72,6 +72,13 @@ export function ShowcaseDoodles({ slug, artwork }: { slug: string; artwork?: Bri
   if (!artwork) return null;
   return (
     <div className="home-hero__doodles" aria-hidden="true">
+      {slug === 'smoked' && <svg className="home-smoke-pattern" width="100%" height="100%" aria-hidden="true">
+        <defs><pattern id="home-smoke-lines" width="240" height="220" patternUnits="userSpaceOnUse" patternTransform="rotate(-18)">
+          <path d="M-40 44C10-18 146 4 182 62S114 172 42 136S-12 62 65 64S238 152 280 90M-36 168C34 106 168 174 208 218M30-30C92 40 208-18 270 44" fill="none" stroke="currentColor" strokeWidth="9" />
+          <path d="M-40 59C10-3 140 18 166 68S106 150 44 124M-32 183C38 124 150 192 192 234" fill="none" stroke="currentColor" strokeWidth="2" />
+        </pattern></defs>
+        <rect width="100%" height="100%" fill="url(#home-smoke-lines)" />
+      </svg>}
       {getDesign(slug).marks.map(({ name, crop, angle = 0, position, mobile }, index) => (
         <svg key={name} className={`home-ink home-ink--${index + 1}`} data-doodle={name}
           style={{

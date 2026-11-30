@@ -1,0 +1,51 @@
+.recipe-assistant-trigger {
+  position: fixed;
+  z-index: 51;
+  inset-block-end: calc(var(--site-nav-clearance) + 1rem);
+  inset-inline-start: max(1rem, calc((100vw - 35rem) / 2 + .75rem));
+  display: grid;
+  place-items: center;
+  inline-size: 3.5rem;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 1px solid #e5f4e8;
+  border-radius: 50%;
+  color: #fffdf8;
+  background: #125a42;
+  box-shadow: 0 .3rem 1rem #041e2d24;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.recipe-assistant-trigger svg { inline-size: 1.75rem; block-size: 1.75rem; }
+.recipe-assistant-trigger:hover { background: #0b4330; }
+.recipe-assistant-trigger:focus-visible { outline: 3px solid #f0c34a; outline-offset: 3px; }
+.recipe-assistant-dialog {
+  position: fixed;
+  inset: auto;
+  inset-inline-start: max(.75rem, calc((100vw - 35rem) / 2));
+  inset-block-end: calc(var(--site-nav-clearance) + .75rem);
+  inline-size: min(30rem, calc(100vw - 1.5rem));
+  block-size: min(44rem, calc(100dvh - var(--site-nav-clearance) - 2rem));
+  max-inline-size: none;
+  max-block-size: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #bdd0c5;
+  border-radius: 1.4rem;
+  color: #103d32;
+  background: #faf7f0;
+}
+.recipe-assistant-dialog[open] { display: flex; flex-direction: column; }
+.recipe-assistant-dialog::backdrop { background: #041e2d55; }
+.recipe-assistant-dialog > header { display: flex; align-items: center; justify-content: space-between; gap: .6rem; padding: .65rem 1rem; border-block-end: 1px solid #d5e0d8; }
+.recipe-assistant-dialog > header > div { display: flex; align-items: center; gap: .6rem; font-size: .9rem; }
+.recipe-assistant-dialog > header button { display: grid; place-items: center; inline-size: 2.75rem; block-size: 2.75rem; border: 0; border-radius: 50%; background: transparent; color: inherit; cursor: pointer; }
+.recipe-assistant-dialog .recipe-assistant-actions { gap: .15rem; flex: none; }
+.recipe-assistant-dialog > header button:hover { background: #e1ece4; }
+.recipe-assistant-dialog[data-expanded] { inset: 0; inline-size: 100%; block-size: 100dvh; border: 0; border-radius: 0; }
+.recipe-assistant-dialog iframe { flex: 1; min-block-size: 0; inline-size: 100%; border: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .recipe-assistant-dialog[open] { animation: recipe-assistant-enter .18s ease-out; }
+  @keyframes recipe-assistant-enter { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+}

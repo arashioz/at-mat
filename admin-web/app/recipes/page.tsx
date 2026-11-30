@@ -27,11 +27,13 @@ function RecipeLibrary() {
   const [opening, setOpening] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
+  useEffect(() => { const value = new URLSearchParams(window.location.search).get('status'); if (FILTERS.some(option => option.id === value)) setFilter(value as Filter); }, []);
   const [search, setSearch] = useState('');
   const [reload, setReload] = useState(0);
   const [recovery, setRecovery] = useState(() => unsavedRecipeWork.get(user._id));
   const panel = useRef<HTMLElement>(null);
   const lastOpened = useRef<string | null>(null);
+  const handledIntent = useRef(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -43,6 +45,16 @@ function RecipeLibrary() {
       });
     return () => controller.abort();
   }, [token, reload]);
+
+  useEffect(() => {
+    if (handledIntent.current || !recipes) return;
+    const url = new URL(location.href);
+    if (url.searchParams.get('new') !== '1') return;
+    handledIntent.current = true;
+    url.searchParams.delete('new');
+    history.replaceState(history.state, '', url);
+    if (!recovery) { lastOpened.current = ''; setEditor({ record: null }); }
+  }, [recipes, recovery]);
 
   useEffect(() => {
     if (editor || lastOpened.current === null) return;

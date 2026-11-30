@@ -14,5 +14,6 @@ import { CollaborationService } from './collaboration.service';
   ],
   controllers: [CollaborationController, PublicCollaborationController],
   providers: [CollaborationService],
+  exports: [CollaborationService],
 })
 export class CollaborationModule {}

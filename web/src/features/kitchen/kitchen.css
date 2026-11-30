@@ -200,3 +200,50 @@
   .k-account .k-header > .k-button { font-size: .77rem !important; }
 }
 @media (prefers-reduced-motion: reduce) { .k-thinking i { animation: none; } }
+
+/* One scrollable conversation, with suggestions and the composer anchored below. */
+.k-app { padding-block-end: 0; }
+.k-welcome { max-inline-size: 34rem; margin: auto; gap: .65rem; padding-block: 1.5rem; }
+.k-welcome h1 { font-size: clamp(1.9rem, 4vw, 3rem); line-height: 1.35; }
+.k-welcome > p:not(.k-eyebrow) { font-size: .9rem; line-height: 1.85; }
+.k-chat__scroll:has(.k-welcome) { display: grid; align-items: center; }
+.k-composer-wrap { padding-block-start: 1rem; }
+.k-composer-wrap > .k-suggestions { max-inline-size: 830px; margin: 0 auto .85rem; max-block-size: 9.5rem; overflow-y: auto; scrollbar-width: thin; }
+.k-suggestions--start { display: grid; grid-template-columns: 1fr; gap: .45rem; }
+.k-suggestions--start button { display: flex; align-items: center; justify-content: space-between; gap: .7rem; border-radius: .8rem; padding: .55rem .8rem; background: transparent; font-size: .78rem; }
+.k-suggestions--start button > span { font-size: 1rem; color: #77998b; }
+.k-composer { border-radius: 1.15rem; padding: .65rem; }
+.k-composer textarea { font-size: 1rem; line-height: 1.75; }
+.k-composer .k-button { min-block-size: 44px; font-size: .8rem !important; padding-inline: .9rem; }
+.k-composer-note { font-size: .66rem; }
+.k-app[data-embedded] { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+.k-app[data-embedded] > :is(.k-header, .k-sidebar, .k-backdrop) { display: none; }
+.k-app[data-embedded] > .k-chat { grid-column: 1; grid-row: 1; }
+.k-app[data-embedded] .k-chat__scroll { padding: 1rem 1.2rem; }
+.k-app[data-embedded] .k-composer-wrap { padding: .75rem 1rem max(.65rem, env(safe-area-inset-bottom)); }
+.k-app[data-embedded] .k-welcome .k-mark { inline-size: 52px; background: #e1ecdf; }
+.k-app[data-embedded] .k-welcome h1 { font-size: clamp(1.8rem, 6.3vw, 2.3rem); }
+@media (max-height: 520px) {
+  .k-welcome { padding-block: .5rem; }
+  .k-welcome > :is(.k-mark, .k-eyebrow) { display: none; }
+  .k-composer-wrap > .k-suggestions { display: flex; flex-wrap: nowrap; overflow-x: auto; margin-block-end: .5rem; }
+  .k-composer-wrap > .k-suggestions button { flex: none; max-inline-size: 18rem; white-space: nowrap; }
+  .k-composer-note { display: none; }
+}
+.k-profile { border: 1px solid #c5d5c8; border-radius: 1rem; padding: 1rem; margin-block: 1.5rem; background: #ffffff55; }
+.k-profile summary { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem; font-weight: 700; cursor: pointer; }
+.k-profile summary span { font-size: .78rem; color: #526b61; font-weight: 400; }
+.k-profile form { display: grid; gap: 1rem; margin-block-start: 1rem; }
+.k-profile fieldset { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; border: 0; padding: 0; margin: 0; }
+.k-profile label { display: grid; gap: .4rem; font-size: .85rem; }
+.k-profile label small { font-size: .7rem; }
+.k-profile .k-profile__wide { grid-column: 1 / -1; }
+.k-profile form > button { justify-self: start; }
+.k-favorites { margin-block: 1.75rem; padding-block: 1rem; border-block: 1px solid #c5d5c8; }
+.k-favorites h2 { font-size: 1.3rem; font-weight: 800; margin-block-end: 1rem; }
+.k-favorites ul { display: grid; gap: .5rem; }
+.k-favorites li { display: flex; align-items: center; justify-content: space-between; gap: .75rem; padding: 1rem; background: #ffffff88; border: 1px solid #d2ddcf; border-radius: .75rem; }
+.k-favorites li > div { display: grid; gap: .3rem; }
+.k-favorites li a { font-weight: 700; }
+.k-favorites li small { font-size: .75rem; color: #526b61; }
+@media (max-width: 30rem) { .k-profile fieldset { grid-template-columns: minmax(0, 1fr); } .k-favorites li { flex-wrap: wrap; } }

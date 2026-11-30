@@ -68,6 +68,7 @@ function ArticleArchive({ items, loadState, loadError, busy, onSelect, onRetry, 
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('');
   const [status, setStatus] = useState<Filter>('all');
+  useEffect(() => { const value = new URLSearchParams(window.location.search).get('status'); if (statuses.some(option => option.id === value)) setStatus(value as Filter); }, []);
   const term = normalizeSearch(search);
   const results = items.filter(article =>
     (!category || article.category === category)
@@ -164,6 +165,7 @@ function ArticleWorkspace() {
   const panel = useRef<HTMLDivElement>(null);
   const lastOpened = useRef<string | null>(null);
   const suggestedSlug = useRef('');
+  const handledIntent = useRef(false);
   const dirty = editor !== null && JSON.stringify(editor.fields) !== JSON.stringify(editor.baseline);
   const record = editor?.saved;
   const fields = editor?.fields;
@@ -189,6 +191,18 @@ function ArticleWorkspace() {
     void loadArchive(request.signal);
     return () => request.abort();
   }, [loadArchive]);
+
+  useEffect(() => {
+    if (handledIntent.current || loadState !== 'ready') return;
+    const url = new URL(location.href);
+    if (url.searchParams.get('new') !== '1') return;
+    handledIntent.current = true;
+    url.searchParams.delete('new');
+    history.replaceState(history.state, '', url);
+    if (!recovery) openEditor(null);
+    // This URL intent is consumed once; existing unsaved work takes precedence.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loadState, recovery]);
 
   useEffect(() => {
     if (editingKey) {

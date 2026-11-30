@@ -15,7 +15,6 @@ gsap.registerPlugin(ScrollTrigger, useGSAP);
 const COMPACT = '(max-width: 899px), (max-height: 639px)';
 const FINE = '(hover: hover) and (pointer: fine)';
 const TURN = Math.PI * 2;
-const MIN_LOADER_MS = 1300;
 const LOAD_TIMEOUT_MS = 15000;
 const digits = new Intl.NumberFormat('fa-IR');
 
@@ -35,6 +34,7 @@ export function CanStage({ wrap, wrapSmall, lid, staticMode, netWeight, lightCol
   const ring = useRef<SVGCircleElement>(null);
   const badge = useRef<HTMLDivElement>(null);
   const badgeMotion = useRef<HTMLDivElement>(null);
+  const interaction = useRef<HTMLDivElement>(null);
 
   useGSAP(() => {
     const root = layer.current;
@@ -63,6 +63,9 @@ export function CanStage({ wrap, wrapSmall, lid, staticMode, netWeight, lightCol
     setMode('loading');
     html.classList.add('is-loading');
     let alive = true;
+    let failed = false;
+    const startup = new AbortController();
+    let timeout = 0;
     let scene: CanScene | null = null;
     let journey = buildJourney({ hero: { x: 0, y: 0, d: 1 }, stage: { x: 0, y: 0, d: 1 }, detailTop: 1 });
     const intro = { t: 0, from: null as CanPose | null };
@@ -71,6 +74,8 @@ export function CanStage({ wrap, wrapSmall, lid, staticMode, netWeight, lightCol
     let dragging = false;
     let detailTop = Infinity;
     let badgeShown = false;
+    let badgeHalfWidth = 0;
+    const dragSurface = interaction.current;
     const badgeEl = badge.current;
     const badgeMotionEl = badgeMotion.current;
     let badgeTween: gsap.core.Tween | null = null;
@@ -80,9 +85,8 @@ export function CanStage({ wrap, wrapSmall, lid, staticMode, netWeight, lightCol
     const syncBadge = (pose: CanPose, gone: boolean) => {
       if (!badgeEl || !badgeMotionEl) return;
       // This HTML sticker stays over the lower right of the label, clear of the logo.
-      const halfWidth = badgeEl.offsetWidth / 2;
       const x = pose.x + pose.d * (0.35 + (scene?.offsets.px ?? 0) * 0.025);
-      positionBadgeX?.(Math.min(window.innerWidth - halfWidth - 12, Math.max(halfWidth + 12, x)));
+      positionBadgeX?.(Math.min(window.innerWidth - badgeHalfWidth - 12, Math.max(badgeHalfWidth + 12, x)));
       positionBadgeY?.(pose.y + pose.d * 0.2);
       const show = !gone && intro.t >= 1 && window.scrollY >= detailTop - 0.5
         && pose.y >= Math.max(100, pose.d * 0.3);
@@ -113,11 +117,20 @@ export function CanStage({ wrap, wrapSmall, lid, staticMode, netWeight, lightCol
       const gone = pose.alpha < 0.01 || window.scrollY >= journey.end;
       root.classList.toggle('is-gone', gone);
       scene.setVisible(!gone);
-      scene.render();
+      // ScrollTrigger already updates on the animation frame. Draw now so the
+      // can does not trail its document slot by a second scheduled frame.
+      scene.render(true);
       syncBadge(pose, gone);
+      if (dragSurface) {
+        dragSurface.hidden = gone || intro.t < 1;
+        dragSurface.style.inlineSize = `${pose.d * 1.12}px`;
+        dragSurface.style.blockSize = `${pose.d * .85}px`;
+        dragSurface.style.transform = `translate3d(${pose.x - pose.d * .56}px,${pose.y - pose.d * .425}px,0)`;
+      }
     };
 
     const measure = () => {
+      badgeHalfWidth = (badgeEl?.offsetWidth ?? 0) / 2;
       const detail = document.getElementById('details');
       const heroSlot = slotOf(document.querySelector('[data-can-slot="hero"]'), window.scrollY);
       const stageSlotEl = document.querySelector('[data-can-slot="stage"]');
@@ -155,7 +168,7 @@ export function CanStage({ wrap, wrapSmall, lid, staticMode, netWeight, lightCol
       const target = dragging ? 0 : Math.max(0, 1 - window.scrollY / (window.innerHeight * 0.12));
       bob.v += (target - bob.v) * 0.06;
       scene.offsets.bob = bob.v;
-      if (bob.v > 0.002) scene.render();
+      if (bob.v > 0.002) scene.render(true);
     };
 
     /* pointer: parallax and drag-to-spin */
@@ -213,10 +226,10 @@ export function CanStage({ wrap, wrapSmall, lid, staticMode, netWeight, lightCol
 
     const onPointerMove = (event: PointerEvent) => {
       if (event.pointerType !== 'mouse' && event.pointerType !== 'pen') return;
+      if (window.scrollY >= journey.end) return;
       pointer.x = event.clientX;
       pointer.y = event.clientY;
-      if (dragging) dragTo(event.clientX);
-      else hover(hit(event.clientX, event.clientY));
+      if (!dragging) hover(hit(event.clientX, event.clientY));
       if (fine.matches) {
         toPx((event.clientX / window.innerWidth) * 2 - 1);
         toPy((event.clientY / window.innerHeight) * 2 - 1);
@@ -227,68 +240,70 @@ export function CanStage({ wrap, wrapSmall, lid, staticMode, netWeight, lightCol
       pointer.y = -1;
       hover(false);
     };
-    const onPointerDown = (event: PointerEvent) => {
-      if (event.button !== 0 || (event.pointerType !== 'mouse' && event.pointerType !== 'pen')) return;
-      if (!hit(event.clientX, event.clientY)) return;
-      event.preventDefault();
-      grab(event.clientX);
-    };
     const onScrollHover = () => {
       if (!dragging && pointer.x >= 0) hover(hit(pointer.x, pointer.y));
     };
 
-    const touch = { x: 0, y: 0, armed: false, decided: false };
-    const onTouchStart = (event: TouchEvent) => {
-      const point = event.touches[0];
-      touch.armed = event.touches.length === 1 && !!point && hit(point.clientX, point.clientY);
-      touch.decided = false;
-      if (point) {
-        touch.x = point.clientX;
-        touch.y = point.clientY;
+    const gesture = { id: -1, x: 0, y: 0 };
+    const onDragStart = (event: PointerEvent) => {
+      if (!event.isPrimary || event.button !== 0 || !scene || intro.t < 1) return;
+      gesture.id = event.pointerId;
+      gesture.x = event.clientX;
+      gesture.y = event.clientY;
+      dragSurface?.setPointerCapture(event.pointerId);
+      if (event.pointerType !== 'touch') { event.preventDefault(); grab(event.clientX); }
+    };
+    const onDragMove = (event: PointerEvent) => {
+      if (gesture.id !== event.pointerId) return;
+      if (!dragging) {
+        const dx = Math.abs(event.clientX - gesture.x);
+        const dy = Math.abs(event.clientY - gesture.y);
+        if (Math.max(dx, dy) < 8) return;
+        if (dy >= dx) { gesture.id = -1; return; }
+        grab(gesture.x);
       }
+      dragTo(event.clientX);
     };
-    const onTouchMove = (event: TouchEvent) => {
-      const point = event.touches[0];
-      if (!touch.armed || !point) return;
-      if (!touch.decided) {
-        const dx = point.clientX - touch.x;
-        const dy = point.clientY - touch.y;
-        if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
-        touch.decided = true;
-        if (Math.abs(dx) <= Math.abs(dy)) {
-          touch.armed = false;
-          return;
-        }
-        grab(touch.x);
-      }
-      event.preventDefault();
-      dragTo(point.clientX);
-    };
-    const onTouchEnd = () => {
-      touch.armed = false;
-      release();
-    };
+    const onDragEnd = () => { gesture.id = -1; release(); };
 
     const listen = () => {
       window.addEventListener('pointermove', onPointerMove, { passive: true });
       html.addEventListener('pointerleave', onPointerLeave);
-      window.addEventListener('pointerdown', onPointerDown);
-      window.addEventListener('pointerup', release);
-      window.addEventListener('pointercancel', release);
       window.addEventListener('scroll', onScrollHover, { passive: true });
-      window.addEventListener('touchstart', onTouchStart, { passive: true });
-      window.addEventListener('touchmove', onTouchMove, { passive: false });
-      window.addEventListener('touchend', onTouchEnd);
-      window.addEventListener('touchcancel', onTouchEnd);
+      dragSurface?.addEventListener('pointerdown', onDragStart);
+      dragSurface?.addEventListener('pointermove', onDragMove);
+      dragSurface?.addEventListener('pointerup', onDragEnd);
+      dragSurface?.addEventListener('pointercancel', onDragEnd);
+      dragSurface?.addEventListener('lostpointercapture', onDragEnd);
       gsap.ticker.add(tick);
+    };
+    const unlisten = () => {
+      gsap.ticker.remove(tick);
+      window.removeEventListener('pointermove', onPointerMove);
+      html.removeEventListener('pointerleave', onPointerLeave);
+      window.removeEventListener('scroll', onScrollHover);
+      dragSurface?.removeEventListener('pointerdown', onDragStart);
+      dragSurface?.removeEventListener('pointermove', onDragMove);
+      dragSurface?.removeEventListener('pointerup', onDragEnd);
+      dragSurface?.removeEventListener('pointercancel', onDragEnd);
+      dragSurface?.removeEventListener('lostpointercapture', onDragEnd);
     };
 
     const fail = () => {
-      if (!alive) return;
+      if (!alive || failed) return;
+      failed = true;
+      window.clearTimeout(timeout);
+      startup.abort();
+      unlisten();
+      if (dragSurface) dragSurface.hidden = true;
+      dragging = false;
+      gesture.id = -1;
+      html.classList.remove('is-grab', 'is-grabbing');
       introTimeline?.kill();
       badgeTween?.kill();
       badgeShown = false;
       if (badgeMotionEl) gsap.set(badgeMotionEl, { autoAlpha: 0, y: 16, scale: 0.9 });
+      if (scene) gsap.killTweensOf(scene.offsets);
       scene?.dispose();
       scene = null;
       setMode('poster');
@@ -311,35 +326,32 @@ export function CanStage({ wrap, wrapSmall, lid, staticMode, netWeight, lightCol
         introTimeline = gsap.timeline()
           .set(lidEl, { autoAlpha: 0 })
           .to(loaderEl.querySelectorAll('.b-loader__ui'), { autoAlpha: 0, duration: 0.35, ease: 'power2.out' }, 0)
-          .to(intro, { t: 1, duration: 2.3, ease: 'expo.inOut', onUpdate: paint }, 0.12)
-          .to(loaderEl.querySelector('.b-loader__bg'), { autoAlpha: 0, duration: 1.1, ease: 'power2.inOut' }, 0.5)
-          .call(() => { unlock(); announce(0); }, undefined, 0.95)
-          .call(() => { loaderEl.hidden = true; live.render(); }, undefined, 2.45);
+          .to(intro, { t: 1, duration: 1.1, ease: 'power3.inOut', onUpdate: paint }, 0)
+          .to(loaderEl.querySelector('.b-loader__bg'), { autoAlpha: 0, duration: .45, ease: 'power2.inOut' }, 0)
+          .call(() => { unlock(); announce(0); }, undefined, 0)
+          .call(() => { loaderEl.hidden = true; live.render(); }, undefined, .5);
       }));
     };
 
     async function start() {
-      const began = performance.now();
       const compact = window.matchMedia(COMPACT).matches;
-      const timeout = window.setTimeout(fail, LOAD_TIMEOUT_MS);
+      timeout = window.setTimeout(fail, LOAD_TIMEOUT_MS);
       try {
         setProgress(0.06, 0.4);
         const { createCanScene } = await import('./can-scene');
-        if (!alive) return;
+        if (!alive || failed) return;
         setProgress(0.12, 0.4);
         const next = createCanScene(canvasHost!, { wrap: (compact ? wrapSmall : wrap).url, lid: lid.url }, {
           compact,
-          onProgress: (loaded) => setProgress(0.12 + loaded * 0.8),
+          signal: startup.signal,
+          onProgress: (loaded) => { if (alive && !failed) setProgress(0.12 + loaded * 0.8); },
           onContextLost: fail,
         });
         scene = next;
         await next.ready;
-        if (!alive) return;
+        if (!alive || failed || scene !== next) { next.dispose(); return; }
         window.clearTimeout(timeout);
-        const wait = MIN_LOADER_MS - (performance.now() - began);
-        if (wait > 0) await new Promise((resolve) => window.setTimeout(resolve, wait));
-        await new Promise<void>((resolve) => { setProgress(1, 0.5).eventCallback('onComplete', () => resolve()); });
-        if (!alive) return;
+        setProgress(1, .15);
         startJourney();
         listen();
         runIntro(next);
@@ -356,6 +368,8 @@ export function CanStage({ wrap, wrapSmall, lid, staticMode, netWeight, lightCol
 
     return () => {
       alive = false;
+      window.clearTimeout(timeout);
+      startup.abort();
       introTimeline?.revert();
       badgeTween?.kill();
       if (badgeMotionEl) gsap.set(badgeMotionEl, { clearProps: 'all' });
@@ -363,17 +377,7 @@ export function CanStage({ wrap, wrapSmall, lid, staticMode, netWeight, lightCol
       reduce.removeEventListener('change', preference);
       ScrollTrigger.removeEventListener('refreshInit', measure);
       scrollTrigger?.kill();
-      gsap.ticker.remove(tick);
-      window.removeEventListener('pointermove', onPointerMove);
-      html.removeEventListener('pointerleave', onPointerLeave);
-      window.removeEventListener('pointerdown', onPointerDown);
-      window.removeEventListener('pointerup', release);
-      window.removeEventListener('pointercancel', release);
-      window.removeEventListener('scroll', onScrollHover);
-      window.removeEventListener('touchstart', onTouchStart);
-      window.removeEventListener('touchmove', onTouchMove);
-      window.removeEventListener('touchend', onTouchEnd);
-      window.removeEventListener('touchcancel', onTouchEnd);
+      unlisten();
       html.classList.remove('is-loading', 'is-grab', 'is-grabbing');
       if (scene) gsap.killTweensOf(scene.offsets);
       scene?.dispose();
@@ -395,6 +399,7 @@ export function CanStage({ wrap, wrapSmall, lid, staticMode, netWeight, lightCol
       </div>
       <div ref={layer} className="b-can">
         <div ref={host} className="b-can__canvas" />
+        <div ref={interaction} className="b-can__interaction" hidden aria-hidden="true" />
         <div ref={badge} className="b-can__badge" aria-hidden="true">
           <div ref={badgeMotion} className="b-can__badge-motion"><WeightBadge weight={netWeight} /></div>
         </div>

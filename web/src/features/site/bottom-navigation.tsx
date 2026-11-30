@@ -68,6 +68,8 @@ export function BottomNavigation({ logo, products }: { logo: string; products: N
     if (pathname.startsWith(`${href}/`)) return 'location';
   }
 
+  if (pathname === '/kitchen' || pathname.startsWith('/kitchen/')) return null;
+
   return (
     <nav ref={nav} className="site-nav" aria-label="منوی اصلی سایت">
       <Link className="site-nav__logo" href="/" prefetch={false} aria-label="ات‌مت، صفحهٔ اصلی"

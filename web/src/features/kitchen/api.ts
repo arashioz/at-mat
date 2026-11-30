@@ -17,4 +17,12 @@ export function ensureSession() {
   return openingSession;
 }
 export const draftKey = (id: string) => `atmat-kitchen-draft:${id}`;
+export function kitchenHref(path: string, embedded = false) {
+  return embedded ? `${path}?embedded=1` : path;
+}
+export function queueKitchenDraft(text: string, embedded = false) {
+  const id = crypto.randomUUID();
+  sessionStorage.setItem(draftKey(id), JSON.stringify({ requestId: crypto.randomUUID(), text: text.trim() }));
+  return kitchenHref(`/kitchen/chat/${id}`, embedded);
+}
 export const errorText = (error: unknown) => error instanceof Error ? error.name === 'TimeoutError' ? 'پاسخ کمی طول کشید؛ دوباره تلاش کن.' : error.message : 'مشکلی پیش آمد؛ دوباره امتحان کن.';

@@ -51,7 +51,7 @@ function Library() {
     }
   }
 
-  const visible = items.filter(item => (filter === 'all' || item.category === filter) && normalizeQuery(`${item.description ?? ''} ${item.originalName}`).includes(normalizeQuery(query)));
+  const visible = items.filter(item => (filter === 'all' || item.category === filter) && normalizeQuery(`${item.description ?? item.notes ?? ''} ${item.originalName}`).includes(normalizeQuery(query)));
   return <div className="admin-section-stack">
     <details className="admin-panel admin-disclosure">
       <summary><span><AdminIcon name="upload" />بارگذاری تصویر</span><AdminIcon name="plus" size={17} /></summary>
@@ -74,7 +74,7 @@ function Library() {
       {visible.length > 0 && <ul className="admin-media-grid">
         {visible.slice(0, limit).map(item => <li key={item.key} data-category={item.category} className="admin-media-card"><a href={mediaHref(item.key)} target="_blank" rel="noreferrer">
           <img src={mediaHref(item.key)} alt="" width={320} height={215} loading="lazy" />
-          <div><span className="admin-chip">{LABELS[item.category]}</span><p dir="auto" title={item.description || item.originalName}>{item.description || item.originalName}</p></div>
+          <div><span className="admin-chip">{LABELS[item.category]}</span><p dir="auto" title={item.description || item.notes || item.originalName}>{item.description || item.notes || item.originalName}</p></div>
         </a></li>)}
       </ul>}
       {limit < visible.length && <button className="admin-button admin-button--secondary admin-media-more" type="button" onClick={() => setLimit(current => current + PAGE_SIZE)}>تصاویر بیشتر</button>}

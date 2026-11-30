@@ -15,11 +15,15 @@ export class Product {
   @Prop({ required: true, default: 'piece', trim: true })
   unit: string;
 
-  @Prop({ required: true, min: 0 })
-  price: number;
+  @Prop({ type: Number, min: 0, default: null })
+  price: number | null;
 
-  @Prop({ required: true, min: 0, default: 0 })
-  stockQuantity: number;
+  @Prop({ type: Number, min: 0, default: null })
+  stockQuantity: number | null;
+
+  @Prop({ trim: true }) flavor?: string;
+  @Prop({ default: '', trim: true }) description: string;
+  @Prop({ min: 1 }) netWeightGrams?: number;
 
   @Prop({ min: 0 })
   shelfLifeDays?: number;

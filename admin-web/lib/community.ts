@@ -1,0 +1,13 @@
+import type { KitchenMessage, KitchenRecipe } from '../../backend/src/kitchen/kitchen.types';
+export type { KitchenMessage, KitchenRecipe };
+export type Page<T> = { items: T[]; total: number; pageSize: number };
+export type SiteMember = { id: string; name: string; email: string; phone: string; city: string; bio: string; guest: boolean; isActive: boolean; isSample?: boolean; adminNote: string; createdAt: string; updatedAt: string; lastLoginAt?: string };
+export type MemberDetail = { member: SiteMember; totals: { conversations: number; saved: number; favorites: number } };
+export type MemberConversation = { id: string; title: string; updatedAt: string; messages?: KitchenMessage[] };
+export type MemberSaved = { id: string; recipe: KitchenRecipe; createdAt: string };
+export type MemberFavorite = { id: string; slug: string; title: string; available: boolean; createdAt: string };
+export type Comment = { id: string; name: string; email: string; message: string; memberId?: string; isSample?: boolean; kind: 'recipe' | 'article' | 'flavor'; slug: string; title: string; status: 'pending' | 'approved' | 'rejected'; note: string; revision: number; createdAt: string; reviewedAt?: string };
+export const COMMENT_STATUS = { pending: 'در انتظار تأیید', approved: 'تأییدشده', rejected: 'ردشده' };
+export const COMMENT_KIND = { recipe: 'رسپی', article: 'مقاله', flavor: 'محصول' };
+export const commentHref = (comment: Comment) => `/${comment.kind === 'recipe' ? 'recipes' : comment.kind === 'article' ? 'articles' : 'flavors'}/${comment.slug}#${comment.kind === 'recipe' ? 'recipe-comments' : 'comments'}`;
+export const communityDate = (value?: string) => value ? new Date(value).toLocaleString('fa-IR', { dateStyle: 'medium', timeStyle: 'short' }) : '—';

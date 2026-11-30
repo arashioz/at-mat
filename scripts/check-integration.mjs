@@ -35,7 +35,10 @@ try {
   await check(admin, '/api/articles', { status: 401 });
   await check(admin, '/api/recipes', { status: 401 });
   await check(admin, '/api/collaboration', { status: 401 });
-  for (const route of ['/login', '/articles', '/recipes', '/library', '/collaboration']) await check(admin, route);
+  await check(api, 'sales-outlets', { status: 401 });
+  await check(admin, '/api/sales-outlets', { status: 401 });
+  for (const route of ['site-users', 'comments', 'admin/overview', 'admin-assistant/capabilities', 'admin-assistant/conversations']) { await check(api, route, { status: 401 }); await check(admin, `/api/${route}`, { status: 401 }); }
+  for (const route of ['/login', '/dashboard', '/articles', '/recipes', '/studio', '/library', '/collaboration', '/sales-outlets', '/site-users', '/comments', '/products', '/assistant', '/digital', '/digital/seo', '/digital/geo', '/digital/social', '/digital/share-of-voice']) await check(admin, route);
   for (const route of ['/', '/recipes', '/articles', '/about', '/collaboration', ...['brine', 'sunflower', 'olive-oil', 'pepper', 'smoked', 'dill'].map(slug => `/flavors/${slug}`)]) {
     await check(site, route);
   }

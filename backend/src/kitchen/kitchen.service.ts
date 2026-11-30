@@ -2,10 +2,12 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException, 
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { randomUUID } from 'node:crypto';
-import { KitchenConversation, KitchenMember, KitchenSavedRecipe } from './kitchen.schema';
+import { KitchenConversation, KitchenFavorite, KitchenMember, KitchenSavedRecipe } from './kitchen.schema';
 import { KitchenAgentService } from './kitchen-agent.service';
 import { KitchenAuthService } from './kitchen-auth.service';
-import { KitchenMessageDto, KitchenSaveDto } from './kitchen.dto';
+import { KitchenMessageDto, KitchenSaveDto, KitchenProfileDto } from './kitchen.dto';
+import { RecipesService } from '../recipes/recipes.service';
+import { publicMember } from './kitchen-auth.service';
 import { KitchenMessage } from './kitchen.types';
 
 const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
@@ -17,9 +19,36 @@ export class KitchenService implements OnModuleInit {
   constructor(
     @InjectModel(KitchenConversation.name) private conversations: Model<KitchenConversation>,
     @InjectModel(KitchenSavedRecipe.name) private saved: Model<KitchenSavedRecipe>,
+    @InjectModel(KitchenMember.name) private members: Model<KitchenMember>,
+    @InjectModel(KitchenFavorite.name) private favorites: Model<KitchenFavorite>,
+    private recipes: RecipesService,
     private agent: KitchenAgentService, private auth: KitchenAuthService,
   ) {}
-  async onModuleInit() { await Promise.all([this.conversations.init(), this.saved.init()]); }
+  async onModuleInit() { await Promise.all([this.conversations.init(), this.saved.init(), this.favorites.init()]); }
+  async profile(member: KitchenMember, dto: KitchenProfileDto) {
+    if (member.guest) throw new UnauthorizedException('برای ویرایش پروفایل، حساب بساز.');
+    const updated = await this.members.findByIdAndUpdate(member._id, { $set: dto }, { new: true, runValidators: true }).orFail().lean();
+    return publicMember(updated);
+  }
+  async listFavorites(member: KitchenMember, page = 1) {
+    if (member.guest) throw new UnauthorizedException('برای دیدن علاقه‌مندی‌ها وارد حساب شو.');
+    const filter = { memberId: member._id };
+    const [rows, total, published] = await Promise.all([this.favorites.find(filter).sort({ createdAt: -1, _id: -1 }).skip((page - 1) * 20).limit(20).lean(), this.favorites.countDocuments(filter), this.recipes.publicList()]);
+    const available = new Map(published.map(recipe => [recipe.slug, recipe.title]));
+    return { items: rows.map(row => ({ id: row._id.toString(), slug: row.slug, title: available.get(row.slug) ?? row.title, available: available.has(row.slug), createdAt: row.createdAt })), total, pageSize: 20 };
+  }
+  async favoriteState(member: KitchenMember, slug: string) { return { saved: !!await this.favorites.exists({ memberId: member._id, slug }) }; }
+  async favorite(member: KitchenMember, slug: string) {
+    if (member.guest) throw new UnauthorizedException('برای ذخیرهٔ علاقه‌مندی، وارد حساب شو.');
+    const recipe = await this.recipes.publicOne(slug);
+    try { await this.favorites.updateOne({ memberId: member._id, slug }, { $set: { title: recipe.title } }, { upsert: true, runValidators: true }); }
+    catch (error) { if ((error as { code?: number }).code !== 11000) throw error; }
+    return { saved: true };
+  }
+  async unfavorite(member: KitchenMember, slug: string) {
+    await this.favorites.deleteOne({ memberId: member._id, slug });
+    return { saved: false };
+  }
   private check(id: string) { if (!uuid.test(id)) throw new NotFoundException('گفتگو پیدا نشد.'); }
   async list(member: KitchenMember) {
     const rows = await this.conversations.find({ memberId: member._id }).select('_id title updatedAt').sort({ updatedAt: -1 }).limit(60).lean();

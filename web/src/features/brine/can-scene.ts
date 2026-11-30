@@ -22,6 +22,7 @@ export interface CanOffsets {
 
 export interface CanSceneOptions {
   compact: boolean;
+  signal: AbortSignal;
   onProgress: (loaded: number) => void;
   onContextLost: () => void;
 }
@@ -63,8 +64,8 @@ function shadowTexture() {
   return texture;
 }
 
-async function fetchTexture(url: string, loader: THREE.TextureLoader, progress: (loaded: number, total: number) => void) {
-  const response = await fetch(url);
+async function fetchTexture(url: string, loader: THREE.TextureLoader, progress: (loaded: number, total: number) => void, signal: AbortSignal) {
+  const response = await fetch(url, { signal });
   if (!response.ok || !response.body) throw new Error(`Texture request failed: ${response.status}`);
   const total = Number(response.headers.get('content-length')) || FALLBACK_BYTES;
   const reader = response.body.getReader();
@@ -88,7 +89,7 @@ async function fetchTexture(url: string, loader: THREE.TextureLoader, progress: 
 
 export function createCanScene(host: HTMLElement, assets: CanTextures, options: CanSceneOptions): CanScene {
   const { compact } = options;
-  const maxRatio = compact ? 1.75 : 1.5;
+  const maxRatio = 1.5;
   const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxRatio));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -226,9 +227,18 @@ export function createCanScene(host: HTMLElement, assets: CanTextures, options: 
     options.onProgress(progress.reduce((a, b) => a + b, 0) / sum);
   };
 
-  const ready = Promise.all(sources.map((url, index) => fetchTexture(url, loader, report(index)))).then(([wrap, lid]) => {
-    textures.push(wrap, lid);
-    if (disposed) return;
+  const ready = Promise.all(sources.map(async (url, index) => {
+    const texture = await fetchTexture(url, loader, report(index), options.signal);
+    if (disposed || options.signal.aborted) {
+      texture.dispose();
+      options.signal.throwIfAborted();
+    } else {
+      // Track each completion so a failed sibling request cannot leak it.
+      textures.push(texture);
+    }
+    return texture;
+  })).then(([wrap, lid]) => {
+    if (disposed || options.signal.aborted) return;
     const anisotropy = Math.min(compact ? 4 : 12, renderer.capabilities.getMaxAnisotropy());
     for (const texture of textures) {
       texture.colorSpace = THREE.SRGBColorSpace;

@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Put, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { RequireFeature } from '../common/decorators/require-feature.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
@@ -24,6 +24,8 @@ export class ProductsController {
   create(@Body() dto: CreateProductDto): Promise<ProductDocument> {
     return this.productsService.create(dto);
   }
+  @Put(':id') @Roles(Role.ADMIN)
+  update(@Param('id') id: string, @Body() dto: CreateProductDto) { return this.productsService.update(id, dto); }
 
   @ApiOperation({ summary: 'لیست محصولات' })
   @Get()

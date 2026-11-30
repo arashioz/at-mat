@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
+import { localCaptcha } from './local-captcha-fixture.mjs';
 const require = createRequire(import.meta.url);
 const { planFromCatalog, preferences, normalize } = require('../dist/kitchen/kitchen-planner.js');
 const { KitchenAgentService } = require('../dist/kitchen/kitchen-agent.service.js');
@@ -143,6 +144,7 @@ test('local API: private sessions, guest migration, retries, saved snapshots and
   const client = () => ({ cookie: '' });
   const a = client(), b = client();
   async function call(client, path, method = 'GET', body, expected = 200) {
+    if (path === 'register' || path === 'login') body = { ...body, ...localCaptcha(process.env.JWT_SECRET) };
     const response = await fetch(`${base}/api/kitchen/${path}`, {
       method, headers: { Origin: base, 'Content-Type': 'application/json', ...(client.cookie && { Cookie: client.cookie }) },
       ...(body !== undefined && { body: JSON.stringify(body) }),

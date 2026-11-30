@@ -1,0 +1,58 @@
+.product-library { padding-block-end: 1rem; }
+.product-filters { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; }
+.product-filters .admin-search { flex: 1 1 15rem; max-inline-size: none; }
+.product-filters .admin-field { flex: 0 1 13rem; }
+.product-filters > span { color: var(--admin-muted); font-size: .75rem; white-space: nowrap; }
+.product-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.product-card { min-inline-size: 0; overflow: hidden; border: 1px solid var(--admin-line); border-radius: 1rem; background: #fff; }
+.product-card__visual { position: relative; display: grid; place-items: center; padding: 1.4rem; aspect-ratio: 1.65; background: #f1f6f8; color: #7b9a8d; }
+.product-card__visual > img { inline-size: 55%; max-inline-size: 10rem; block-size: auto; aspect-ratio: 1; object-fit: contain; filter: drop-shadow(0 6px 7px #172d3222); }
+.product-card[data-flavor='olive-oil'] .product-card__visual { background: #f4f5e9; }
+.product-card[data-flavor='sunflower'] .product-card__visual { background: #f8f5e9; }
+.product-card[data-flavor='pepper'] .product-card__visual { background: #f8eeee; }
+.product-card[data-flavor='dill'] .product-card__visual { background: #eef5ed; }
+.product-card[data-flavor='smoked'] .product-card__visual { background: #e9ebea; }
+.product-card__status { position: absolute; inset-block-start: .75rem; inset-inline-start: .75rem; padding: .16rem .45rem; border-radius: .35rem; background: #fff9; color: #66786e; font-size: .65rem; }
+.product-card__status[data-active='true'] { color: #296546; }
+.product-card__weight { position: absolute; inset-inline-end: .75rem; inset-block-end: .65rem; font-size: .65rem; color: #60776c; }
+.product-card__body { padding: 1rem; }
+.product-card__body > p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .3rem; color: var(--admin-muted); font-size: .63rem; margin-block-end: .4rem; }
+.product-card h2 { font-size: .95rem; font-weight: 700; min-block-size: 2.9rem; }
+.product-card dl { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; padding-block: .8rem 1rem; }
+.product-card dt { color: var(--admin-muted); font-size: .65rem; margin-block-end: .35rem; }
+.product-card dd { font-size: .8rem; font-weight: 650; }
+.product-card dd[data-missing] { color: #9a7a36; font-weight: 500; }
+.product-card footer { display: flex; align-items: center; gap: .6rem; border-block-start: 1px solid #edf0ed; padding-block-start: .85rem; }
+.product-card footer > a { display: flex; align-items: center; gap: .25rem; font-size: .68rem; color: #40735b; margin-inline-start: auto; }
+.product-card footer > a.product-card__external { margin: 0; padding: .4rem; min-block-size: 38px; }
+.product-card footer .admin-button { min-block-size: 38px; padding: .4rem .65rem; font-size: .7rem; }
+.product-editor { position: fixed; inset: 0; margin: auto; padding: 0; inline-size: min(57rem, calc(100% - 1.25rem)); max-inline-size: none; max-block-size: calc(100dvh - 1.25rem); border: 1px solid var(--admin-line); border-radius: 1rem; color: var(--admin-ink); background: #fff; overflow: hidden; }
+.product-editor::backdrop { background: #0a241f77; }
+.product-editor > form { display: flex; flex-direction: column; max-block-size: calc(100dvh - 1.25rem); }
+.product-editor__head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 1.25rem; border-block-end: 1px solid var(--admin-line); flex: none; }
+.product-editor__head h2 { font-size: 1.15rem; font-weight: 750; }
+.product-editor__head button { inline-size: 44px; block-size: 44px; }
+.product-editor__body { display: grid; grid-template-columns: minmax(0, 1fr) 13rem; gap: 1.5rem; padding: 1.25rem; min-block-size: 0; overflow-y: auto; overscroll-behavior: contain; }
+.product-editor__media { grid-column: 2; grid-row: 1; display: grid; align-content: start; justify-items: center; gap: .65rem; }
+.product-editor__media > div { display: grid; place-items: center; aspect-ratio: 1; inline-size: 100%; background: #f6f8f5; border: 1px solid #e3e9e3; border-radius: .85rem; color: #adc0b3; }
+.product-editor__media img { inline-size: 80%; block-size: auto; object-fit: contain; }
+.product-editor__media > p { color: var(--admin-muted); font-size: .68rem; text-align: center; }
+.product-editor__media .admin-button { min-block-size: 38px; font-size: .72rem; padding: .5rem .7rem; }
+.product-text-action { font-size: .68rem; color: #8f6556; text-decoration: underline; background: transparent; cursor: pointer; }
+.product-editor__fields { grid-column: 1; grid-row: 1; border: 0; margin: 0; padding: 0; gap: 1rem; align-content: start; }
+.product-editor__fields .admin-field > span { font-size: .78rem; }
+.product-editor__fields .admin-field small { color: var(--admin-muted); font-size: .63rem; font-weight: 400; }
+.product-editor__fields .admin-input { font-size: .82rem; }
+.product-editor__check { display: flex; align-items: center; gap: .45rem; font-size: .8rem; min-block-size: 38px; }
+.product-editor__check input { inline-size: 17px; block-size: 17px; accent-color: #277450; }
+.product-editor__footer { flex: none; padding: .85rem 1rem; border-block-start: 1px solid var(--admin-line); }
+.product-editor__footer > div { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .65rem; }
+.product-editor__footer > div > p { color: var(--admin-muted); font-size: .7rem; }
+.product-editor__footer .admin-actions { margin-inline-start: auto; gap: .5rem; }
+.product-editor__footer .admin-button { padding: .6rem .85rem; font-size: .78rem; }
+@media (max-width: 70rem) { .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 45rem) { .product-editor__body { grid-template-columns: minmax(0, 1fr); } .product-editor__media { grid-column: 1; grid-row: 1; grid-template-columns: 6rem 1fr; justify-items: start; align-items: center; } .product-editor__media > div { grid-row: 1 / 4; } .product-editor__media > p { text-align: start; } .product-editor__fields { grid-row: 2; } }
+@media (max-width: 32rem) { .product-grid { grid-template-columns: minmax(0, 1fr); } .product-card__visual { aspect-ratio: 1.8; } .product-card__visual > img { inline-size: 42%; } .product-filters .admin-field { flex: 1; } }
+
+.product-card__visual > img, .product-editor__media img { mix-blend-mode: multiply; border-radius: 50%; }
+@media (max-width: 45rem) { .product-editor__fields .admin-input { font-size: 16px; } }

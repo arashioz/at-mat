@@ -37,7 +37,7 @@
 .article-library-meta { font-size: .77rem; color: var(--article-muted); }
 
 .article-editor { container: article-editor / inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: .85rem; min-inline-size: 0; }
-.article-editor-header { background: var(--article-wash); }
+.article-editor-header { background: var(--admin-surface); }
 .article-editor-header > div:first-child { min-inline-size: 0; }
 .article-editor-header h2 { font-size: clamp(1.25rem, 2.8vw, 1.85rem); margin-block: .25rem .4rem; overflow-wrap: anywhere; }
 .article-editor-header h2:focus { outline: none; }

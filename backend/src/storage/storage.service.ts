@@ -4,6 +4,7 @@ import { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'crypto';
 import { mkdir, readFile, rename, unlink, writeFile } from 'fs/promises';
 import { dirname, extname, resolve } from 'path';
+import { contentImage } from './content-image';
 
 export const IMAGE_CATEGORIES = ['products', 'customers', 'branding', 'general'] as const;
 export type ImageCategory = (typeof IMAGE_CATEGORIES)[number];
@@ -18,6 +19,7 @@ export interface ImageEntry {
   description?: string;
   uploadedBy: string;
   uploadedAt: string;
+  notes?: string;
 }
 
 interface Manifest {
@@ -106,11 +108,19 @@ export class StorageService implements OnModuleInit {
     this.logger.log(`MinIO bucket آماده است: ${this.bucket}`);
   }
 
+  async uploadEditorialImage(buffer: Buffer, name: string, mimeType: string, ownerId: string, notes?: string) {
+    const { file, width, height } = contentImage(buffer, name, mimeType);
+    // The manifest description doubles as a lookup key for built-in brand and recipe images.
+    const entry = await this.upload(file, 'general', ownerId, undefined, notes);
+    return { ...entry, width, height };
+  }
+
   async upload(
     file: { buffer: Buffer; originalname: string; mimetype: string; size: number },
     category: ImageCategory,
     uploadedBy: string,
     description?: string,
+    notes?: string,
   ): Promise<ImageEntry> {
     if (!file.mimetype.startsWith('image/')) {
       throw new BadRequestException('فقط فایل تصویری مجاز است');
@@ -135,6 +145,7 @@ export class StorageService implements OnModuleInit {
       description,
       uploadedBy,
       uploadedAt: new Date().toISOString(),
+      ...(notes ? { notes } : {}),
     };
     try {
       await this.updateManifest(manifest => { manifest.images.push(entry); });

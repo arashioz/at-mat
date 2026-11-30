@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -8,6 +9,7 @@ import {
   Post,
   ParseFilePipe,
   Query,
+  Req,
   UploadedFile,
   UseGuards,
   UseInterceptors,
@@ -15,12 +17,13 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { memoryStorage } from 'multer';
-import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
 import { Role } from '../common/enums/role.enum';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
-import { UserDocument } from '../users/schemas/user.schema';
+import { ContentRequest, ImageUploadAuthGuard } from '../content-keys/content-key.guard';
+import { RequireContentScope } from '../content-keys/content-scopes';
+import { MAX_CONTENT_IMAGE_SIZE } from './content-image';
 import { UploadImageDto } from './dto/upload-image.dto';
 import { ImageCategory, ImageEntry, StorageService } from './storage.service';
 
@@ -44,14 +47,21 @@ export class StorageController {
     },
   })
   @Post()
-  @UseGuards(JwtAuthGuard, RolesGuard)
+  @UseGuards(ImageUploadAuthGuard)
+  @RequireContentScope('images:upload')
   @Roles(Role.ADMIN, Role.SALES_MANAGER, Role.MARKETER)
-  @UseInterceptors(FileInterceptor('file', { storage: memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } }))
+  @UseInterceptors(FileInterceptor('file', { storage: memoryStorage(), limits: { fileSize: MAX_CONTENT_IMAGE_SIZE } }))
   upload(
     @UploadedFile(new ParseFilePipe({ errorHttpStatusCode: HttpStatus.BAD_REQUEST })) file: Express.Multer.File,
     @Body() dto: UploadImageDto,
-    @CurrentUser() actor: UserDocument,
-  ): Promise<ImageEntry> {
+    @Req() request: ContentRequest,
+  ): Promise<ImageEntry & { width?: number; height?: number }> {
+    if (request.contentOwnerId) {
+      if (dto.category !== 'general') throw new BadRequestException('Content keys can only upload to the general category.');
+      if (dto.description && dto.description.length > 240) throw new BadRequestException('Description is limited to 240 characters.');
+      return this.storageService.uploadEditorialImage(file.buffer, file.originalname, file.mimetype, request.contentOwnerId, dto.description);
+    }
+    const actor = request.user!;
     return this.storageService.upload(file, dto.category as ImageCategory, actor._id.toString(), dto.description);
   }
 

@@ -16,6 +16,7 @@
     "docker:logs": "docker compose -p atmat -f compose.server.yml -f compose.apps.yml logs -f --tail=100",
     "check:assets": "node scripts/check-assets.mjs",
     "check:integration": "node scripts/check-integration.mjs",
+    "check:content-api": "npm --prefix backend run build && node --env-file=backend/.env --test backend/scripts/check-content-api.mjs",
     "check:storage": "npm --prefix backend run build && node --test backend/scripts/check-storage.mjs",
     "assets:restore": "node --env-file=backend/.env scripts/restore-assets.mjs",
     "predev": "npm run check:assets",
@@ -23,7 +24,9 @@
     "prebuild": "npm run check:assets",
     "build": "npm --prefix backend run build && npm --prefix admin-web run build && npm --prefix web run build",
     "start": "concurrently --kill-others-on-fail -n backend,admin,web -c blue,magenta,green \"npm --prefix backend run start:prod\" \"npm --prefix admin-web run start\" \"npm --prefix web run start\"",
-    "seed:articles": "node --env-file=backend/.env backend/scripts/seed-articles.mjs"
+    "seed:articles": "node --env-file=backend/.env backend/scripts/seed-articles.mjs",
+    "seed:sales-outlets": "node scripts/seed-sales-outlets.mjs",
+    "seed:admin-demo": "node scripts/seed-admin-demo.mjs"
   },
   "devDependencies": {
     "concurrently": "^9.0.1"

@@ -30,6 +30,7 @@ function CollaborationInbox() {
   const { token } = useAdminWorkspace();
   const [kind, setKind] = useState<CollaborationKind | ''>('');
   const [status, setStatus] = useState<StatusFilter>('');
+  useEffect(() => { const value = new URLSearchParams(window.location.search).get('status'); if (value === 'new' || value === 'reviewed') setStatus(value); }, []);
   const [page, setPage] = useState(1);
   const [version, setVersion] = useState(0);
   const [data, setData] = useState<RequestPage>();

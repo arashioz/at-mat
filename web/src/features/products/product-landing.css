@@ -389,3 +389,8 @@ html.is-grabbing, html.is-grabbing * { cursor: grabbing; user-select: none; }
 
 .b-loader__count { color: var(--hero-ink, var(--brine-foam)); }
 .b-note__figure b, .b-notes__small { color: var(--brine-navy); }
+
+/* Only the can owns horizontal dragging; vertical touch scrolling stays native. */
+.b-can__interaction { position: absolute; inset: 0 auto auto 0; border-radius: 50%; pointer-events: auto; touch-action: pan-y pinch-zoom; user-select: none; }
+.b-can__interaction[hidden] { display: none; }
+.b-loader__bg { pointer-events: none; }

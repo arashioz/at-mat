@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { RecipeFavorite } from '@/features/recipes/recipe-favorite';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { recipeCopy, recipeGalleryCaptions, resolvePageText } from '../../../../../backend/src/common/content-copy';
@@ -56,6 +57,7 @@ export default async function RecipePage({ params }: Props) {
               <div className="r-detail-hero__copy">
                 <p className="r-kicker"><b>{recipe.number}</b>با تن {recipe.flavorLabel}</p>
                 <h1><span className="r-mask"><span data-recipe-line>{recipe.title}</span></span></h1>
+                <RecipeFavorite key={`favorite-${recipe.slug}`} slug={recipe.slug} />
                 <p className="r-detail-hero__intro">{recipe.intro}</p>
                 <div className="r-detail-meta">
                   <dl>
@@ -127,8 +129,8 @@ export default async function RecipePage({ params }: Props) {
           </section>}
 
           <section className="r-nutrition" id="recipe-nutrition" aria-labelledby="recipe-nutrition-title">
-            <BrandEdge id="recipe-nutrition-top" className="r-nutrition__edge" fillBelow />
-            <BrandEdge id="recipe-nutrition-bottom" className="r-nutrition__edge r-nutrition__edge--bottom" fillBelow />
+            <BrandEdge id="recipe-nutrition-top" className="r-nutrition__edge" fillBelow animated />
+            <BrandEdge id="recipe-nutrition-bottom" className="r-nutrition__edge r-nutrition__edge--bottom" fillBelow animated />
             <div>
               <p className="r-section-label">{text.nutritionLabel}</p>
               <h2 id="recipe-nutrition-title"><HeadingText value={text.nutritionTitle} /></h2>

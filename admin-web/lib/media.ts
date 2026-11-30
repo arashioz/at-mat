@@ -13,6 +13,7 @@ export interface MediaAsset {
   originalName: string;
   mimeType: string;
   description?: string;
+  notes?: string;
   uploadedAt: string;
   size: number;
 }

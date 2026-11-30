@@ -1,20 +1,23 @@
 export const clamp = (value: number) => Math.min(1, Math.max(0, value));
 export const ease = (value: number) => value * value * (3 - 2 * value);
 const mix = (from: number, to: number, progress: number) => from + (to - from) * progress;
-
-export const coastClearPoint = .29;
+const fullTurn = 360;
 
 export function coastPose(progress: number) {
+  const travel = clamp(progress / .82);
   return {
-    drop: ease(clamp(progress / coastClearPoint)),
-    lift: ease(clamp((progress - coastClearPoint) / (1 - coastClearPoint))),
-    paper: 1 - ease(clamp((progress - .17) / .35)),
-    descent: ease(clamp((progress - .18) / .82)),
-    turn: 360 * roll(clamp((progress - .23) / .60)),
-    title: 1 - ease(clamp((progress - .09) / .21)),
-    cue: 1 - ease(clamp((progress - .04) / .14)),
-    stage: ease(clamp((progress - .76) / .24)),
+    arrival: travel + travel ** 2 * (1 - travel),
+    turn: fullTurn * roll(travel),
+    lift: ease(clamp(progress / .88)),
+    title: 1 - ease(clamp((progress - .06) / .38)),
+    stage: ease(clamp((progress - .32) / .50)),
   };
+}
+
+/** Bridge scroll updates with a short, refresh-rate-independent decay. */
+export function followScroll(current: number, target: number, elapsed: number) {
+  const remaining = (target - current) * Math.exp(-elapsed / 32);
+  return Math.abs(remaining) < .5 ? target : target - remaining;
 }
 
 /** Ease into and out of a roll, with an even speed through the middle. */
@@ -40,11 +43,11 @@ export function reelPoses({ chapter, exchange, leaving, entry, count, width, dia
   const last = chapter === count - 1;
   const advance = last ? leaving : exchange;
   const gap = Math.max(12, diameter * .045);
-  const spacing = Math.max(width * (width < 760 ? .58 : .52), diameter + gap);
+  const spacing = Math.max(width * (width < 760 ? .58 : .56), diameter + gap);
   const outside = Math.max(spacing, (width + diameter) / 2) + 32;
   poses.set(chapter, {
     x: (last ? outside : spacing) * advance,
-    turn: (last ? 225 : 360) * advance,
+    turn: (last ? 225 : fullTurn) * advance,
     size: mix(1, sideSize, advance),
     opacity: mix(1, sideOpacity, advance),
   });

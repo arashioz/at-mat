@@ -1,9 +1,10 @@
-import { Body, Controller, Delete, Get, Headers, Param, Post, Put, Req } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Headers, Param, Post, Put, Query, Req } from '@nestjs/common';
 import type { Request } from 'express';
 import { KitchenAuthService, publicMember } from './kitchen-auth.service';
 import { KitchenAgentService } from './kitchen-agent.service';
 import { KitchenService } from './kitchen.service';
-import { KitchenLoginDto, KitchenMessageDto, KitchenRegisterDto, KitchenSaveDto } from './kitchen.dto';
+import { KitchenLoginDto, KitchenMessageDto, KitchenRegisterDto, KitchenSaveDto, KitchenProfileDto } from './kitchen.dto';
+import { PageDto } from '../common/dto/page.dto';
 import { CaptchaService } from '../common/captcha/captcha.service';
 
 @Controller('public/kitchen')
@@ -35,6 +36,14 @@ export class KitchenController {
     return this.auth.login(dto, header);
   }
   @Post('logout') logout(@Headers('authorization') header?: string) { return this.auth.logout(header); }
+  @Put('profile') async profile(@Body() dto: KitchenProfileDto, @Headers('authorization') header: string) { return this.kitchen.profile(await this.auth.require(header), dto); }
+  @Get('favorites') async favorites(@Query() query: PageDto, @Headers('authorization') header: string) { return this.kitchen.listFavorites(await this.auth.require(header), query.page); }
+  @Get('favorites/:slug') async favoriteState(@Param('slug') slug: string, @Headers('authorization') header: string) { return this.kitchen.favoriteState(await this.auth.require(header), slug); }
+  @Put('favorites/:slug') async favorite(@Param('slug') slug: string, @Headers('authorization') header: string) {
+    const member = await this.auth.require(header); await this.auth.rate(`favorite:${member._id}`, 100);
+    return this.kitchen.favorite(member, slug);
+  }
+  @Delete('favorites/:slug') async unfavorite(@Param('slug') slug: string, @Headers('authorization') header: string) { return this.kitchen.unfavorite(await this.auth.require(header), slug); }
   @Get('conversations') async list(@Headers('authorization') header?: string) { return this.kitchen.list(await this.auth.require(header)); }
   @Put('conversations/:id') async create(@Param('id') id: string, @Headers('authorization') header: string) {
     const member = await this.auth.require(header);

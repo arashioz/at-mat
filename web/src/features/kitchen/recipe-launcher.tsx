@@ -2,7 +2,7 @@
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { KitchenIcon } from './kitchen-icons';
-import { draftKey, errorText } from './api';
+import { queueKitchenDraft, errorText } from './api';
 import './kitchen.css';
 
 export const starters = ['با تن و سیب‌زمینی برای دو نفر چی بپزم؟', 'یک شام سریع بدون لبنیات می‌خوام', 'برای سالاد تن، چی بخرم؟'];
@@ -14,10 +14,9 @@ export function RecipeLauncher({ compact = false }: { compact?: boolean }) {
   function start(text: string) {
     if (starting || text.trim().length < 2) return;
     try {
-      const id = crypto.randomUUID();
-      sessionStorage.setItem(draftKey(id), JSON.stringify({ requestId: crypto.randomUUID(), text: text.trim() }));
+      const href = queueKitchenDraft(text);
       setStarting(true);
-      router.push(`/kitchen/chat/${id}`);
+      router.push(href);
     } catch (err) { setError(errorText(err)); }
   }
   function submit(event: FormEvent) { event.preventDefault(); start(prompt); }

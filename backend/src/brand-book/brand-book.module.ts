@@ -9,5 +9,6 @@ import { BrandBookService, BrandBookSchema } from './brand-book.service';
   imports: [UsersModule, StorageModule, MongooseModule.forFeature([{ name: 'BrandBook', schema: BrandBookSchema }])],
   controllers: [BrandBookController],
   providers: [BrandBookService],
+  exports: [BrandBookService],
 })
 export class BrandBookModule {}

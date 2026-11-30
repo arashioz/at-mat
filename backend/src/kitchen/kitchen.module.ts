@@ -14,7 +14,9 @@ import * as schemas from './kitchen.schema';
     { name: schemas.KitchenConversation.name, schema: schemas.KitchenConversationSchema },
     { name: schemas.KitchenSavedRecipe.name, schema: schemas.KitchenSavedRecipeSchema },
     { name: schemas.KitchenLimit.name, schema: schemas.KitchenLimitSchema },
+    { name: schemas.KitchenFavorite.name, schema: schemas.KitchenFavoriteSchema },
   ])],
   controllers: [KitchenController], providers: [KitchenService, KitchenAuthService, KitchenAgentService],
+  exports: [KitchenAuthService, KitchenService],
 })
 export class KitchenModule {}

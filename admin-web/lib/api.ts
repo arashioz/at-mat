@@ -75,7 +75,9 @@ export async function apiFetch<T>(path: string, token: string, init: RequestInit
     localStorage.removeItem(TOKEN_KEY);
     window.dispatchEvent(new Event('atmat:session-expired'));
   }
-  return readResponse(res, 'ارتباط با سرور برقرار نشد. دوباره تلاش کنید.');
+  const result = await readResponse<T>(res, 'ارتباط با سرور برقرار نشد. دوباره تلاش کنید.');
+  if (typeof window !== 'undefined' && init.method && !['GET', 'HEAD'].includes(init.method.toUpperCase())) window.dispatchEvent(new Event('atmat:data-changed'));
+  return result;
 }
 
 export interface Customer {
@@ -101,8 +103,12 @@ export interface Product {
   sku: string;
   category?: string;
   unit: string;
-  price: number;
-  stockQuantity: number;
+  price: number | null;
+  stockQuantity: number | null;
+  flavor?: string;
+  description?: string;
+  netWeightGrams?: number;
+  imageKey?: string;
   shelfLifeDays?: number;
   isActive: boolean;
 }

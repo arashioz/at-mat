@@ -7,7 +7,7 @@ export function animateBrandEdges(page: HTMLElement) {
     if (!pattern) return;
     gsap.fromTo(pattern, { attr: { patternTransform: 'translate(220 0)' } }, {
       attr: { patternTransform: 'translate(-220 0)' }, ease: 'none',
-      scrollTrigger: { trigger: edge, start: 'top bottom', end: 'bottom top', scrub: 0.45 },
+      scrollTrigger: { trigger: edge, start: 'top bottom', end: 'bottom top', scrub: true },
     });
   });
 }
@@ -34,7 +34,7 @@ export function animateCardStack(list: HTMLElement, stacked: boolean, selectors:
     const spread = index === 1 ? 0 : index === 0 ? direction : -direction;
     gsap.timeline({
       defaults: { ease: 'power2.out' },
-      scrollTrigger: { trigger, start, end: edge(index, stacked ? '42%' : '47%'), scrub: 0.4 },
+      scrollTrigger: { trigger, start, end: edge(index, stacked ? '42%' : '47%'), scrub: true },
     })
       .fromTo(scroll, { x: spread * (stacked ? 14 : 38), y: stacked ? 52 : 84 + index * 24, rotation: (index === 1 ? -1 : 1) * (stacked ? 4 : 8), opacity: stacked ? 1 : 0.45 }, { x: 0, y: 0, rotation: 0, opacity: 1 }, 0)
       .fromTo(caption, { y: 12 }, { y: 0 }, 0);

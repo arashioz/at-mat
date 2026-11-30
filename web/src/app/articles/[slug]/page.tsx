@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { RecipeComments } from '@/features/recipes/recipe-comments';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { articleCopy, resolvePageText } from '../../../../../backend/src/common/content-copy';
@@ -164,6 +165,7 @@ export default async function ArticlePage({ params }: Props) {
           </div>
           <div className="a-grid">{related.map(item => <ArticleCard key={item.slug} article={item} />)}</div>
         </section>}
+        <RecipeComments slug={article.slug} kind="article" />
       </main>
     </RecipeShell>
   );

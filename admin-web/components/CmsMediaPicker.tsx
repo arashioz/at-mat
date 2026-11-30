@@ -58,7 +58,7 @@ export function CmsMediaPicker({ label, selectedKey, onChoose, onClose }: {
   }
 
   const query = normalizeQuery(search);
-  const filtered = (assets ?? []).filter(asset => normalizeQuery(`${asset.description ?? ''} ${asset.originalName} ${asset.key}`).includes(query));
+  const filtered = (assets ?? []).filter(asset => normalizeQuery(`${asset.description ?? asset.notes ?? ''} ${asset.originalName} ${asset.key}`).includes(query));
 
   return (
     <dialog ref={dialog} className="cms-media-dialog" aria-labelledby={id} onClose={onClose}
@@ -80,7 +80,7 @@ export function CmsMediaPicker({ label, selectedKey, onChoose, onClose }: {
               <button type="button" aria-pressed={asset.key === selectedKey} disabled={choosing} onClick={() => void choose(asset)}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={mediaHref(asset.key)} alt="" width="180" height="120" loading="lazy" />
-                <span>{asset.description || asset.originalName}</span>
+                <span>{asset.description || asset.notes || asset.originalName}</span>
               </button>
             </li>
           ))}

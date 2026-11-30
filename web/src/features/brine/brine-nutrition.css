@@ -135,3 +135,30 @@
   .b-nutrition__head h2 { font-size: clamp(3rem, 5.6vw, 5rem); }
   .b-facts th, .b-facts td { padding-block: 0.75rem; }
 }
+
+.b-nutrition__comparison { min-inline-size: 0; }
+.b-energy { padding: clamp(1.25rem, 3vw, 2.25rem); border-radius: 1.5rem; background: var(--brine-foam); color: var(--brine-ink); }
+.b-energy__headline > span { font-size: .84rem; color: #526b78; }
+.b-energy__headline > p { display: flex; align-items: baseline; flex-wrap: wrap; gap: .65rem; margin: .3rem 0 1.5rem; }
+.b-energy__headline strong { font-size: clamp(3.25rem, 8vw, 5rem); line-height: 1.15; font-weight: 900; font-variant-numeric: tabular-nums; }
+.b-energy__headline > p > span { font-size: .9rem; }
+.b-energy__comparison { display: grid; gap: 1.5rem; padding: 0; margin: 0; list-style: none; }
+.b-energy__row { display: flex; justify-content: space-between; align-items: baseline; gap: .7rem; }
+.b-energy__row > div { display: grid; gap: .15rem; }
+.b-energy__row strong { font-size: .9rem; }
+.b-energy__row > div > span, .b-energy__row small { font-size: .7rem; color: #526b78; }
+.b-energy__row p { display: flex; align-items: baseline; gap: .3rem; white-space: nowrap; }
+.b-energy__row b { font-size: 1.3rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.b-energy__track { overflow: hidden; block-size: .55rem; margin-block: .65rem .3rem; border-radius: 999px; background: #dae3e5; }
+.b-energy__track span { display: block; inline-size: var(--energy-width); block-size: 100%; border-radius: inherit; background: #91a5ad; }
+.b-energy__comparison [data-product] .b-energy__track span { background: var(--brine-deep); }
+.b-energy__comparison li > small { font-size: .68rem; color: #526b78; }
+.b-energy__note { margin-block: 1.6rem .75rem; font-size: .74rem; line-height: 1.9; color: #526b78; }
+.b-energy__sources { font-size: .72rem; color: #526b78; }
+.b-energy__sources summary { padding-block: .4rem; cursor: pointer; font-weight: 650; }
+.b-energy__sources a { display: inline-block; margin-inline-end: 1rem; text-decoration: underline; text-underline-offset: 3px; }
+.b-nutrition__label { margin-block-start: 1rem; }
+.b-nutrition__label > summary { padding: .9rem .1rem; border-block-end: 1px solid #ffffff40; font-size: .87rem; font-weight: 600; cursor: pointer; }
+.b-nutrition__label .b-facts { margin-block-start: .75rem; max-inline-size: none; }
+@media (prefers-reduced-motion: no-preference) { .b-energy__track span { transition: inline-size .18s ease-out; } }
+@media (max-width: 759px) { .b-nutrition__head h2 { font-size: clamp(2.65rem, 9.5vw, 4rem); } }

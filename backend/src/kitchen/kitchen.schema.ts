@@ -9,6 +9,15 @@ export class KitchenMember {
   @Prop({ unique: true, sparse: true, lowercase: true }) email?: string;
   @Prop({ select: false }) passwordHash?: string;
   @Prop({ default: true }) guest: boolean;
+  @Prop({ default: true }) isActive: boolean;
+  @Prop({ default: false }) isSample: boolean;
+  @Prop({ default: '', trim: true }) phone: string;
+  @Prop({ default: '', trim: true }) city: string;
+  @Prop({ default: '', trim: true }) bio: string;
+  @Prop({ default: '', select: false }) adminNote: string;
+  @Prop({ type: Date }) lastLoginAt?: Date;
+  createdAt: Date;
+  updatedAt: Date;
 }
 export const KitchenMemberSchema = SchemaFactory.createForClass(KitchenMember);
 
@@ -44,6 +53,17 @@ export class KitchenSavedRecipe {
 }
 export const KitchenSavedRecipeSchema = SchemaFactory.createForClass(KitchenSavedRecipe);
 KitchenSavedRecipeSchema.index({ memberId: 1, messageId: 1 }, { unique: true });
+
+@Schema({ collection: 'kitchen_favorites', timestamps: true, versionKey: false })
+export class KitchenFavorite {
+  _id: Types.ObjectId;
+  @Prop({ type: MongoSchema.Types.ObjectId, required: true }) memberId: Types.ObjectId;
+  @Prop({ required: true }) slug: string;
+  @Prop({ required: true }) title: string;
+  createdAt: Date;
+}
+export const KitchenFavoriteSchema = SchemaFactory.createForClass(KitchenFavorite);
+KitchenFavoriteSchema.index({ memberId: 1, slug: 1 }, { unique: true });
 
 @Schema({ collection: 'kitchen_limits' })
 export class KitchenLimit {

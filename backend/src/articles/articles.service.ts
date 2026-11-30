@@ -157,8 +157,9 @@ export class ArticlesService {
     return { deleted: true };
   }
 
-  async adminList(summary = false) {
-    const query = this.articles.find().sort({ updatedAt: -1 });
+  async adminList(summary = false, page?: { offset: number; limit: number }) {
+    const query = this.articles.find().sort({ updatedAt: -1, _id: -1 });
+    if (page) query.skip(page.offset).limit(page.limit);
     if (summary) query.select('slug title category status wordCount updatedAt publishedAt cover relatedRecipeSlugs draftVersion.title draftVersion.category draftVersion.wordCount draftVersion.cover');
     const rows = await query.lean().exec();
     return rows.map(row => this.adminView(row));
