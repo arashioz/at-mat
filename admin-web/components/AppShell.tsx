@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { ApiError, fetchMe, fetchMyFeatures, ROLE_LABELS, TOKEN_KEY, type AuthUser } from '../lib/api';
@@ -14,12 +14,8 @@ type Session = { token: string; user: AuthUser; features: Record<string, boolean
 
 // Shared across page-level AppShell instances, so client-side navigation keeps the verified session
 // instead of unmounting the workspace and refetching /auth/me and /features/me on every route change.
-// Scroll positions of the navigation lists, restored when a new AppShell mounts after route changes.
-let railScroll = 0;
-let drawerScroll = 0;
-function restoreScroll(saved: () => number, element: HTMLElement | null) {
-  if (element) element.scrollTop = saved();
-}
+// Scroll positions of the navigation lists. Every page renders its own AppShell, so these survive route changes.
+const scrollMemory = { rail: 0, drawer: 0 };
 
 let cachedSession: Session | null = null;
 function readCachedSession(): Session | null {
@@ -49,6 +45,14 @@ export function AppShell({ title, description, eyebrow, actions, children, hideP
   const [attempt, setAttempt] = useState(0);
   const mobileMenu = useRef<HTMLDialogElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
+  const railRef = useRef<HTMLElement>(null);
+  const drawerRef = useRef<HTMLDivElement>(null);
+
+  // Restore navigation scroll before paint so the list does not visibly jump after a route change.
+  useLayoutEffect(() => {
+    if (railRef.current) railRef.current.scrollTop = scrollMemory.rail;
+    if (drawerRef.current) drawerRef.current.scrollTop = scrollMemory.drawer;
+  }, [session]);
   const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
@@ -163,7 +167,7 @@ export function AppShell({ title, description, eyebrow, actions, children, hideP
     <SessionContext.Provider value={{ ...session, logout }}>
       <a className="admin-skip" href="#admin-main">رفتن به محتوای اصلی</a>
       <div className="admin-shell">
-        <aside className="admin-rail" ref={element => restoreScroll(() => railScroll, element)} onScroll={event => { railScroll = event.currentTarget.scrollTop; }}>
+        <aside className="admin-rail" ref={railRef} onScroll={event => { scrollMemory.rail = event.currentTarget.scrollTop; }}>
           <Link className="admin-rail-brand" href="/dashboard" aria-label="پیشخوان ات‌مت">
             <BrandLogo decorative /><span>میز کار ات‌مت</span>
           </Link>
@@ -202,7 +206,7 @@ export function AppShell({ title, description, eyebrow, actions, children, hideP
         <dialog ref={mobileMenu} id="admin-sections-drawer" className="admin-sections-drawer" aria-labelledby="admin-drawer-title"
           onClose={() => { setMenuOpen(false); menuButton.current?.focus(); }}
           onClick={event => { if (event.target === event.currentTarget) mobileMenu.current?.close(); }}>
-          <div className="admin-drawer-content" ref={element => restoreScroll(() => drawerScroll, element)} onScroll={event => { drawerScroll = event.currentTarget.scrollTop; }}>
+          <div className="admin-drawer-content" ref={drawerRef} onScroll={event => { scrollMemory.drawer = event.currentTarget.scrollTop; }}>
             <header className="admin-drawer-head"><div><p className="admin-kicker">میز کار ات‌مت</p><h2 id="admin-drawer-title">همهٔ بخش‌ها</h2></div><button type="button" className="admin-icon-button" aria-label="بستن منوی بخش‌ها" onClick={() => mobileMenu.current?.close()}><AdminIcon name="close" /></button></header>
             <nav aria-label="همهٔ بخش‌های مدیریت">
               {sections.filter(([id]) => id !== 'account').map(([id, label]) => {
