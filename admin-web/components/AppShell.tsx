@@ -11,6 +11,15 @@ import { BrandLogo } from './Brand';
 import { SectionSummary, SECTION_PATHS } from './SectionSummary';
 
 type Session = { token: string; user: AuthUser; features: Record<string, boolean> };
+
+// Shared across page-level AppShell instances, so client-side navigation keeps the verified session
+// instead of unmounting the workspace and refetching /auth/me and /features/me on every route change.
+let cachedSession: Session | null = null;
+function readCachedSession(): Session | null {
+  if (typeof window === 'undefined' || !cachedSession) return null;
+  return localStorage.getItem(TOKEN_KEY) === cachedSession.token ? cachedSession : null;
+}
+
 const SessionContext = createContext<(Session & { logout: () => void }) | null>(null);
 
 export function useAdminWorkspace() {
@@ -28,7 +37,7 @@ export function AppShell({ title, description, eyebrow, actions, children, hideP
 }) {
   const router = useRouter();
   const pathname = usePathname();
-  const [session, setSession] = useState<Session | null>(null);
+  const [session, setSession] = useState<Session | null>(readCachedSession);
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const mobileMenu = useRef<HTMLDialogElement>(null);
@@ -41,6 +50,7 @@ export function AppShell({ title, description, eyebrow, actions, children, hideP
     function signIn() {
       if (!current) return;
       sequence++;
+      cachedSession = null;
       setSession(null);
       router.replace('/login');
     }
@@ -48,23 +58,25 @@ export function AppShell({ title, description, eyebrow, actions, children, hideP
       const token = localStorage.getItem(TOKEN_KEY);
       if (!token) { signIn(); return; }
       const check = ++sequence;
-      setError(false);
+      // A warm session (same token, already verified) stays on screen while it is revalidated in the background.
+      const warm = cachedSession?.token === token;
+      if (!warm) { setError(false); setSession(null); }
       try {
         const [user, features] = await Promise.all([fetchMe(token), fetchMyFeatures(token)]);
-        if (current && sequence === check) setSession({ token, user, features });
+        if (current && sequence === check) { cachedSession = { token, user, features }; setSession(cachedSession); }
       } catch (err) {
         if (!current || sequence !== check) return;
         if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
           localStorage.removeItem(TOKEN_KEY);
           signIn();
-        } else {
+        } else if (!warm) {
           setSession(null);
           setError(true);
         }
       }
     }
     function storageChanged(event: StorageEvent) {
-      if (event.key === TOKEN_KEY || event.key === null) { setSession(null); void verify(); }
+      if (event.key === TOKEN_KEY || event.key === null) void verify();
     }
     window.addEventListener('storage', storageChanged);
     window.addEventListener('atmat:session-expired', signIn);
@@ -100,10 +112,31 @@ export function AppShell({ title, description, eyebrow, actions, children, hideP
   }
 
   if (!session) return (
-    <main className="admin-loading" aria-busy={!error}>
-      <BrandLogo />
-      {error ? <><p role="alert">ارتباط با پنل برقرار نشد.</p><button className="admin-button admin-button--primary" type="button" onClick={() => setAttempt(n => n + 1)}>تلاش دوباره</button></> : <p role="status">در حال باز کردن میز کار…</p>}
-    </main>
+    <div className="admin-shell" aria-busy={!error}>
+      <aside className="admin-rail" aria-hidden="true">
+        <div className="admin-skel-brand"><span className="admin-skel-line admin-skel-logo" /></div>
+        <div className="admin-skel-nav">{[0, 1, 2, 3, 4, 5].map(index => <span className="admin-skel-line" key={index} />)}</div>
+      </aside>
+      <div className="admin-workspace">
+        <header className="admin-topbar" aria-hidden="true">
+          <span className="admin-skel-line admin-skel-logo" />
+          <span className="admin-skel-line admin-skel-crumb" />
+          <span className="admin-skel-line admin-skel-account" />
+        </header>
+        <main className="admin-main" id="admin-main" tabIndex={-1}>
+          {error ? (
+            <div className="admin-panel admin-empty"><p role="alert">ارتباط با پنل برقرار نشد.</p><button className="admin-button admin-button--primary" type="button" onClick={() => setAttempt(n => n + 1)}>تلاش دوباره</button></div>
+          ) : (
+            <>
+              <p className="sr-only" role="status">در حال باز کردن میز کار…</p>
+              <div className="admin-page-head" aria-hidden="true"><div><span className="admin-skel-line admin-skel-kicker" /><span className="admin-skel-line admin-skel-title" /></div></div>
+              <div className="admin-skel-cards" aria-hidden="true">{[0, 1, 2, 3].map(index => <span className="admin-skel-line" key={index} />)}</div>
+              <span className="admin-skel-line admin-skel-panel" aria-hidden="true" />
+            </>
+          )}
+        </main>
+      </div>
+    </div>
   );
 
   const { user, features } = session;

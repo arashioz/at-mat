@@ -380,6 +380,20 @@ input[type='file'].admin-input::file-selector-button { color: var(--admin-ink); 
   color: var(--admin-muted); padding: 1rem;
 }
 .admin-loading .admin-logo { inline-size: 6.2rem; }
+.admin-skel-line { display: block; background: #edf1ee; border-radius: .35rem; animation: admin-skel-pulse 1.4s ease-in-out infinite; }
+.admin-skel-brand { padding: .25rem .75rem 1rem; }
+.admin-skel-logo { inline-size: 6.2rem; block-size: 1.6rem; }
+.admin-skel-crumb { inline-size: 9rem; block-size: .7rem; }
+.admin-skel-account { inline-size: 6rem; block-size: .7rem; margin-inline-start: auto; }
+.admin-skel-nav { display: grid; gap: .6rem; padding: .5rem .75rem; }
+.admin-skel-nav .admin-skel-line { block-size: 2rem; }
+.admin-skel-kicker { inline-size: 5rem; block-size: .6rem; margin-block-end: .6rem; }
+.admin-skel-title { inline-size: min(22rem, 70%); block-size: 1.6rem; }
+.admin-skel-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 1rem; margin-block: 1.5rem; }
+.admin-skel-cards .admin-skel-line { block-size: 6.5rem; }
+.admin-skel-panel { block-size: 16rem; }
+@keyframes admin-skel-pulse { 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .admin-skel-line { animation: none; } }
 .admin-shell { min-block-size: 100svh; }
 .admin-rail { display: none; }
 .admin-workspace { min-inline-size: 0; }
