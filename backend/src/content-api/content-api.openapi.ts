@@ -2,6 +2,7 @@ import type {
   OpenAPIObject, OperationObject, ParameterObject, ReferenceObject, SchemaObject,
 } from '@nestjs/swagger/dist/interfaces/open-api-spec.interface';
 import { ARTICLE_CATEGORIES } from '../articles/schemas/article.schema';
+import { ARTICLE_INSERT_LIMIT, ARTICLE_TABLE_COLUMN_LIMIT, ARTICLE_TABLE_ROW_LIMIT } from '../common/article-format';
 import { articleCopy, PAGE_TEXT_MAX_LENGTH, recipeCopy } from '../common/content-copy';
 import { ContentScope } from '../content-keys/content-scopes';
 import { RECIPE_FLAVORS, RECIPE_PHOTO_SLOTS } from '../recipes/recipe.types';
@@ -23,12 +24,30 @@ const key = text('Object storage key from an upload or an existing image on the 
 const pageText = (copy: Record<string, string>) => obj(Object.fromEntries(Object.keys(copy)
   .map(field => [field, { ...str, maxLength: PAGE_TEXT_MAX_LENGTH }])));
 const photoSlots = Object.fromEntries(RECIPE_PHOTO_SLOTS.map(slot => [slot, ref('RecipePhoto')]));
+const articleInline = text('Supports **bold**, [label](/articles/article-slug), [label](https://example.com), and numbered citations.');
+const articleInsert = obj({
+  kind: enumOf(['heading', 'image', 'table']),
+  afterParagraph: { ...int, minimum: 0, maximum: 20, description: 'Number of preceding paragraphs in this section. Use 0 before the first paragraph.' },
+  text: { ...text('Heading text. Required for heading blocks.'), maxLength: 180 },
+  photo: ref('ArticlePhoto'),
+  caption: { ...text('Table caption. Required for table blocks and may be empty.'), maxLength: 240 },
+  rows: {
+    ...array(obj({
+      cells: { ...array({ ...str, maxLength: 500 }, ARTICLE_TABLE_COLUMN_LIMIT), minItems: 1 },
+    }, ['cells']), ARTICLE_TABLE_ROW_LIMIT),
+    minItems: 2,
+    description: 'Required for table blocks. The first row contains the column headers. Every row must have the same number of cells.',
+  },
+}, ['kind', 'afterParagraph']);
 const articleFields = {
-  slug, title: str, category: enumOf(ARTICLE_CATEGORIES), excerpt: str, intro: str, author: str,
+  slug, title: str, category: enumOf(ARTICLE_CATEGORIES), excerpt: str, intro: articleInline, author: str,
   tags: array(str, 10), seoTitle: str, metaDescription: str,
-  sections: array(obj({ id: slug, title: str, paragraphs: array(str, 20), image: ref('ArticlePhoto') }, ['id', 'title', 'paragraphs']), 20),
+  sections: array(obj({
+    id: slug, title: str, paragraphs: array(articleInline, 20), image: ref('ArticlePhoto'),
+    inserts: array(articleInsert, ARTICLE_INSERT_LIMIT),
+  }, ['id', 'title', 'paragraphs']), 20),
   cover: ref('ArticlePhoto'), bodyImage: ref('ArticlePhoto'), bodyImageAfter: text('Section ID after which to show bodyImage.'),
-  pageText: pageText(articleCopy), takeaways: array(str, 5), faq: array(obj({ question: str, answer: str }, ['question', 'answer']), 10),
+  pageText: pageText(articleCopy), takeaways: array(str, 5), faq: array(obj({ question: str, answer: articleInline }, ['question', 'answer']), 10),
   sources: array(obj({ title: str, url: str }, ['title', 'url']), 15),
   relatedArticleSlugs: array(slug, 6), relatedRecipeSlugs: array(slug, 6), productSlugs: array(enumOf(RECIPE_FLAVORS), 6),
 };

@@ -2,16 +2,12 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { InjectModel } from '@nestjs/mongoose';
 import { isValidObjectId, Model } from 'mongoose';
 import { StorageService } from '../storage/storage.service';
-import { CreateArticleDto, UpdateArticleDto } from './dto/article.dto';
+import { articleSectionContent, CreateArticleDto, UpdateArticleDto } from './dto/article.dto';
 import { Article, ARTICLE_CATEGORIES, ARTICLE_CONTENT_FIELDS, ArticleContent, ArticleDocument, ArticleImage } from './schemas/article.schema';
 
-const plain = (text: string) => text.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
-const editedElsewhere = () => new ConflictException('این مقاله در نشست دیگری تغییر کرده است. متن ویرایش را نگه دارید و نسخهٔ تازه را باز کنید.');
+import { articleHref, articleLinks, articleWordCount, plainArticleText } from '../common/article-format';
 
-export function articleWordCount(article: Pick<Article, 'intro' | 'sections' | 'faq'>): number {
-  const text = [article.intro, ...article.sections.flatMap(section => section.paragraphs), ...article.faq.flatMap(item => [item.question, item.answer])].join(' ');
-  return plain(text).trim().split(/\s+/u).filter(Boolean).length;
-}
+const editedElsewhere = () => new ConflictException('این مقاله در نشست دیگری تغییر کرده است. متن ویرایش را نگه دارید و نسخهٔ تازه را باز کنید.');
 
 function contentOf(article: ArticleContent): ArticleContent {
   return Object.fromEntries(ARTICLE_CONTENT_FIELDS.map(field => [field, article[field]])) as ArticleContent;
@@ -41,13 +37,24 @@ export class ArticlesService {
     if (!article.title.trim()) throw new BadRequestException('عنوان مقاله را وارد کنید');
     const ids = article.sections.map(section => section.id);
     if (new Set(ids).size !== ids.length) throw new BadRequestException('شناسهٔ بخش‌های مقاله باید یکتا باشد');
-    const text = [article.intro, ...article.sections.flatMap(section => section.paragraphs), ...article.faq.map(item => item.answer)].join(' ');
-    const links = [...text.matchAll(/\[[^\]]+\]\(([^)]+)\)/g)].map(match => match[1]);
-    if (links.some(href => !/^\/(articles|recipes|flavors)\/[a-z0-9-]+(?:#[a-z0-9-]+)?$/.test(href))) {
-      throw new BadRequestException('پیوند داخل متن باید به مقاله، رسپی یا محصول همین سایت باشد');
+    const text = [article.intro, ...article.sections.flatMap(section => section.paragraphs), ...article.faq.map(item => item.answer)];
+    const links = text.flatMap(articleLinks);
+    if (links.some(href => !articleHref(href))) {
+      throw new BadRequestException('نشانی پیوند داخل متن معتبر نیست');
     }
-    const photos = [article.cover, article.bodyImage, ...article.sections.map(section => section.image)]
-      .filter((photo): photo is ArticleImage => Boolean(photo));
+    const inserts = article.sections.flatMap(section => section.inserts ?? []);
+    for (const section of article.sections) {
+      if (section.inserts?.some(insert => insert.afterParagraph > section.paragraphs.length)) {
+        throw new BadRequestException('محل بلوک در بخش مقاله معتبر نیست');
+      }
+    }
+    if (inserts.some(insert => insert.kind === 'table' && insert.rows.some(row => row.cells.length !== insert.rows[0].cells.length))) {
+      throw new BadRequestException('تعداد ستون‌های همهٔ ردیف‌های جدول باید برابر باشد');
+    }
+    const photos = [
+      article.cover, article.bodyImage, ...article.sections.map(section => section.image),
+      ...inserts.flatMap(insert => insert.kind === 'image' ? [insert.photo] : []),
+    ].filter((photo): photo is ArticleImage => Boolean(photo));
     if (photos.length) {
       const stored = await this.storage.list(undefined, publishing);
       if (photos.some(photo => !stored.some(image => image.key === photo.key))) {
@@ -63,11 +70,16 @@ export class ArticlesService {
     if (!article.cover || !article.excerpt.trim() || !article.intro.trim() || article.sections.length < 3 || !article.sources.length) {
       throw new BadRequestException('برای انتشار، تصویر کاور، خلاصه، مقدمه، حداقل سه بخش و منابع لازم است');
     }
+    if (inserts.some(insert => insert.kind === 'heading' ? !insert.text.trim()
+      : insert.kind === 'image' ? !insert.photo
+      : insert.rows[0].cells.some(cell => !cell.trim()) || !insert.rows.slice(1).some(row => row.cells.some(cell => cell.trim())))) {
+      throw new BadRequestException('تیتر، تصویر و جدول‌های قرارگرفته در متن را کامل کنید');
+    }
     if (photos.some(photo => !photo.alt.trim())) throw new BadRequestException('برای هر تصویر متن جایگزین وارد کنید');
     if (article.bodyImage && article.bodyImageAfter && !ids.includes(article.bodyImageAfter)) {
       throw new BadRequestException('محل نمایش تصویر داخل مقاله را دوباره انتخاب کنید.');
     }
-    if (article.sections.some(section => !section.title.trim() || !section.paragraphs.some(paragraph => paragraph.trim()))) {
+    if (article.sections.some(section => !section.title.trim() || !section.paragraphs.some(paragraph => plainArticleText(paragraph).trim()))) {
       throw new BadRequestException('هر بخش مقاله باید عنوان و دست‌کم یک پاراگراف داشته باشد');
     }
     if (article.sources.some(source => !source.title.trim() || !source.url.trim())) {
@@ -110,7 +122,8 @@ export class ArticlesService {
   }
 
   async create(dto: CreateArticleDto, actor: string) {
-    const article = new this.articles({ ...dto, status: 'draft', createdBy: actor, updatedBy: actor });
+    const { sections, ...fields } = dto;
+    const article = new this.articles({ ...fields, sections: sections && articleSectionContent(sections), status: 'draft', createdBy: actor, updatedBy: actor });
     article.set(await this.validateContent(article, false));
     try {
       return this.adminView((await article.save()).toObject());
@@ -125,7 +138,11 @@ export class ArticlesService {
     if (dto.slug && dto.slug !== article.slug && article.publishedAt) {
       throw new BadRequestException('آدرس مقاله‌ای که منتشر شده تغییر نمی‌کند تا پیوندهای آن سالم بمانند');
     }
-    const draft = { ...contentOf(article.toObject()), ...article.draftVersion, ...dto };
+    const { sections, ...fields } = dto;
+    const draft = {
+      ...contentOf(article.toObject()), ...article.draftVersion, ...fields,
+      ...(sections && { sections: articleSectionContent(sections) }),
+    };
     draft.title = draft.title.trim();
     const content = { ...draft, ...await this.validateContent(draft, false) };
     if (article.status === 'published') {
@@ -201,7 +218,12 @@ export class ArticlesService {
       updatedAt: publishedUpdatedAt ?? row.updatedAt,
       cover: image(row.cover),
       ...(row.bodyImage ? { bodyImage: image(row.bodyImage) } : {}),
-      ...(sections ? { sections: sections.map(section => ({ ...section, image: image(section.image) })) } : {}),
+      ...(sections ? { sections: sections.map(section => ({
+        ...section,
+        image: image(section.image),
+        ...(section.inserts ? { inserts: section.inserts.map(insert =>
+          insert.kind === 'image' ? { ...insert, photo: image(insert.photo) } : insert) } : {}),
+      })) } : {}),
     }));
   }
 }

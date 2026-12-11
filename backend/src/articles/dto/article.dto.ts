@@ -1,20 +1,54 @@
 import { PartialType } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, IsArray, IsIn, IsNotEmpty, IsObject, IsOptional, IsString, Matches, MaxLength, ValidateIf, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsIn, IsInt, IsNotEmpty, IsObject, IsOptional, IsString, Matches, Max, MaxLength, Min, ValidateIf, ValidateNested } from 'class-validator';
 import { articleCopy, type ArticlePageText } from '../../common/content-copy';
 import { IsPageText } from '../../common/decorators/page-text.decorator';
-import { ARTICLE_CATEGORIES } from '../schemas/article.schema';
+import { ARTICLE_INSERT_LIMIT, ARTICLE_TABLE_COLUMN_LIMIT, ARTICLE_TABLE_ROW_LIMIT, type ArticleInsert } from '../../common/article-format';
+import { ARTICLE_CATEGORIES, type ArticleSection } from '../schemas/article.schema';
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 class ImageDto {
   @IsString() @Matches(/^(general|products|branding)\/[a-zA-Z0-9._-]+$/) @MaxLength(220) key: string;
   @IsString() @MaxLength(240) alt: string;
   @IsOptional() @IsString() @MaxLength(240) caption?: string;
 }
+class TableRowDto {
+  @IsArray() @ArrayMinSize(1) @ArrayMaxSize(ARTICLE_TABLE_COLUMN_LIMIT)
+  @IsString({ each: true }) @MaxLength(500, { each: true }) cells: string[];
+}
+class InsertDto {
+  @IsIn(['heading', 'image', 'table']) kind: 'heading' | 'image' | 'table';
+  @IsInt() @Min(0) @Max(20) afterParagraph: number;
+  @ValidateIf((object, value) => object.kind === 'heading' || value !== undefined)
+  @IsString() @MaxLength(180) text?: string;
+  @IsOptional() @IsObject() @ValidateNested() @Type(() => ImageDto) photo?: ImageDto | null;
+  @ValidateIf((object, value) => object.kind === 'table' || value !== undefined)
+  @IsString() @MaxLength(240) caption?: string;
+  @ValidateIf((object, value) => object.kind === 'table' || value !== undefined)
+  @IsArray() @ArrayMinSize(2) @ArrayMaxSize(ARTICLE_TABLE_ROW_LIMIT) @IsObject({ each: true })
+  @ValidateNested({ each: true }) @Type(() => TableRowDto) rows?: TableRowDto[];
+}
 class SectionDto {
   @IsString() @Matches(SLUG) @MaxLength(90) id: string;
   @IsString() @MaxLength(180) title: string;
   @IsArray() @ArrayMaxSize(20) @IsString({ each: true }) @MaxLength(12000, { each: true }) paragraphs: string[];
   @IsOptional() @IsObject() @ValidateNested() @Type(() => ImageDto) image?: ImageDto | null;
+  @ValidateIf((_object, value) => value !== undefined)
+  @IsArray() @ArrayMaxSize(ARTICLE_INSERT_LIMIT) @IsObject({ each: true })
+  @ValidateNested({ each: true }) @Type(() => InsertDto) inserts?: InsertDto[];
+}
+// The DTO decorators validate the properties required by each block kind.
+export function articleSectionContent(sections: SectionDto[]): ArticleSection[] {
+  return sections.map(({ inserts, ...section }) => ({
+    ...section,
+    ...(inserts && { inserts: inserts.map((insert): ArticleInsert => {
+      const { kind, afterParagraph } = insert;
+      switch (kind) {
+        case 'heading': return { kind, afterParagraph, text: insert.text! };
+        case 'image': return { kind, afterParagraph, photo: insert.photo ?? null };
+        case 'table': return { kind, afterParagraph, caption: insert.caption!, rows: insert.rows! };
+      }
+    }) }),
+  }));
 }
 class FaqDto {
   @IsString() @MaxLength(300) question: string;

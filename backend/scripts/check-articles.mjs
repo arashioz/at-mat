@@ -29,9 +29,34 @@ try {
  assert.equal((await send(`/articles/${id}/status`, 'PATCH', { status: 'published' })).status, 400);
  assert.equal((await send('/articles', 'POST', { ...seed, slug })).status, 409);
  for (const body of [{sections:null},{intro:'[خطر](javascript:alert)'},{cover:{key:'general/missing.jpg',alt:'آزمایش'}},{sections:[seed.sections[0],seed.sections[0]]}]) assert.equal((await send(`/articles/${id}`, 'PATCH', body)).status, 400);
- assert.equal((await send(`/articles/${id}`, 'PATCH', { ...seed, slug })).status, 200);
+ const [first, ...otherSections] = seed.sections;
+ const richSection = {
+   ...first,
+   paragraphs: [
+     first.paragraphs[0] + ' [**ارجاع بیرونی**](https://example.com/reference)',
+     ...first.paragraphs.slice(1),
+   ],
+   inserts: [
+     { kind: 'heading', afterParagraph: 0, text: 'زیرتیتر آزمون' },
+     { kind: 'image', afterParagraph: 1, photo: seed.cover },
+     { kind: 'table', afterParagraph: 1, caption: 'جدول آزمون', rows: [{ cells: ['عنوان', 'مقدار'] }, { cells: ['نمونه', '۲'] }] },
+   ],
+ };
+ const misplaced = { ...richSection, paragraphs: [], inserts: richSection.inserts.slice(1) };
+ assert.equal((await send(`/articles/${id}`, 'PATCH', { sections: [misplaced, ...otherSections] })).status, 400);
+ const saved = await send(`/articles/${id}`, 'PATCH', { ...seed, slug, sections: [richSection, ...otherSections] });
+ assert.equal(saved.status, 200);
+ assert.deepEqual(saved.data.sections[0].inserts, richSection.inserts);
+ assert.equal((await send('/public/articles/' + slug)).status, 404);
  assert.equal((await send(`/articles/${id}/status`, 'PATCH', { status: 'published' })).status, 200);
- assert.equal((await send('/public/articles/' + slug)).status, 200);
+ const live = await send('/public/articles/' + slug);
+ assert.equal(live.status, 200);
+ assert.deepEqual(live.data.sections[0].paragraphs, richSection.paragraphs);
+ assert.deepEqual(live.data.sections[0].inserts.map(({ kind, afterParagraph }) => [kind, afterParagraph]), [
+   ['heading', 0], ['image', 1], ['table', 1],
+ ]);
+ assert.ok(live.data.sections[0].inserts[1].photo.url);
+ assert.deepEqual(live.data.sections[0].inserts[2].rows, richSection.inserts[2].rows);
  assert.equal((await send(`/articles/${id}`, 'PATCH', { slug:slug+'-changed' })).status, 400);
  assert.equal((await send(`/articles/${id}`, 'DELETE')).status, 400);
  assert.equal((await send(`/articles/${id}/status`, 'PATCH', { status: 'draft' })).status, 200);

@@ -1,15 +1,17 @@
 import type { ArticlePageText } from '../../backend/src/common/content-copy';
 
+import { plainArticleText, type ArticleInsert, type ArticlePhotoRef } from '../../backend/src/common/article-format';
+
+export { articleWordCount } from '../../backend/src/common/article-format';
 export { articleCategories } from '../../web/src/features/articles/types';
 export { SITE_URL as siteOrigin } from './media';
 
-export type ArticlePhoto = { key: string; alt: string; caption?: string };
-export type ArticleSection = { id: string; title: string; paragraphs: string[]; image?: ArticlePhoto | null };
+export type ArticlePhoto = ArticlePhotoRef;
+export type ArticleSection = { id: string; title: string; paragraphs: string[]; image?: ArticlePhoto | null; inserts?: ArticleInsert[] };
 export type ArticleQuestion = { question: string; answer: string };
 export type ArticleSource = { title: string; url: string };
 export type ArticleStatus = 'draft' | 'published';
-export type ArticleTab = 'details' | 'intro' | 'body' | 'media' | 'faq' | 'sources' | 'seo' | 'relations';
-export type ArticleMediaTarget = 'cover' | 'bodyImage' | { sectionIndex: number };
+export type ArticleEditTarget = 'details' | 'body' | 'cover' | 'takeaways' | 'faq' | 'sources';
 
 export interface ArticleFields {
   slug: string;
@@ -61,7 +63,7 @@ export const productChoices = [
 
 export const formatNumber = (value: number) => value.toLocaleString('fa-IR');
 export const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const sectionContent = (section: ArticleSection) => section.title.trim() && section.paragraphs.some(paragraph => paragraph.trim());
+const sectionContent = (section: ArticleSection) => section.title.trim() && section.paragraphs.some(paragraph => plainArticleText(paragraph).trim());
 
 export function blankArticle(): ArticleFields {
   return {
@@ -80,29 +82,35 @@ export function editableArticle(record: ArticleRecord): ArticleFields {
   return fields;
 }
 
-export function articleWordCount(fields: ArticleFields) {
-  const text = [
-    fields.intro,
-    ...fields.sections.flatMap(section => section.paragraphs),
-    ...fields.faq.flatMap(item => [item.question, item.answer]),
-  ].join(' ').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
-  return text.trim().split(/\s+/u).filter(Boolean).length;
+export function articlePhotos(fields: ArticleFields) {
+  return [fields.cover, fields.bodyImage, ...fields.sections.flatMap(section => [
+    section.image, ...section.inserts?.flatMap(insert => insert.kind === 'image' ? [insert.photo] : []) ?? [],
+  ])].filter((photo): photo is ArticlePhoto => Boolean(photo));
 }
 
 export function publishChecklist(fields: ArticleFields, words: number, allowEmptySlug = false) {
-  const checks: { done: boolean; label: string; section: ArticleTab }[] = [
+  const checks: { done: boolean; label: string; section: ArticleEditTarget }[] = [
     {
       done: !!fields.title.trim() && (slugPattern.test(fields.slug.trim()) || (allowEmptySlug && !fields.slug.trim())),
       label: 'عنوان و نشانی مقاله', section: 'details',
     },
     { done: !!fields.excerpt.trim(), label: 'خلاصهٔ کارت', section: 'details' },
-    { done: !!fields.intro.trim(), label: 'مقدمه', section: 'intro' },
+    { done: !!fields.intro.trim(), label: 'مقدمه', section: 'body' },
     { done: words >= 700 && words <= 1500, label: '۷۰۰ تا ۱۵۰۰ کلمه', section: 'body' },
     { done: fields.sections.length >= 3 && fields.sections.every(sectionContent), label: 'دست‌کم سه بخش کامل', section: 'body' },
     {
-      done: !!fields.cover?.alt.trim() && (!fields.bodyImage || !!fields.bodyImage.alt.trim()) &&
-        fields.sections.every(section => !section.image || !!section.image.alt.trim()),
-      label: 'کاور و متن جایگزین همهٔ تصاویر', section: 'media',
+      done: !!fields.cover && articlePhotos(fields).every(photo => !!photo.alt.trim()) &&
+        fields.sections.every(section => section.inserts?.every(insert => insert.kind !== 'image' || insert.photo) ?? true),
+      label: 'کاور و متن جایگزین همهٔ تصاویر', section: fields.cover?.alt.trim() ? 'body' : 'cover',
+    },
+    {
+      done: fields.sections.every(section => section.inserts?.every(insert => {
+        if (insert.kind === 'heading') return !!insert.text.trim();
+        if (insert.kind === 'table') return insert.rows[0].cells.every(cell => !!cell.trim()) &&
+          insert.rows.slice(1).some(row => row.cells.some(cell => !!cell.trim()));
+        return true;
+      }) ?? true),
+      label: 'تکمیل تیترها و جدول‌ها', section: 'body',
     },
     { done: fields.sources.length > 0 && fields.sources.every(source => source.title.trim() && source.url.trim()), label: 'منابع کامل', section: 'sources' },
     { done: fields.faq.every(item => item.question.trim() && item.answer.trim()), label: 'تکمیل پرسش و پاسخ‌ها', section: 'faq' },

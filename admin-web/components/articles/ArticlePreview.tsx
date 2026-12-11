@@ -1,4 +1,5 @@
-import { parseArticleText } from '../../../web/src/features/articles/parse-article-text';
+import { ArticleText } from '../../../web/src/features/articles/article-text';
+import { ArticleBlocks } from '../../../web/src/features/articles/article-blocks';
 import { BrandEdge } from '../../../web/src/features/brine/brand-edge';
 import { articleCopy, resolvePageText } from '../../../backend/src/common/content-copy';
 import { inSelectionOrder } from '../../../web/src/features/editorial/related';
@@ -10,20 +11,6 @@ import { CmsPreviewLinks } from '../CmsEditor';
 function sourceHref(url: string) {
   if (/^\/flavors\/[a-z0-9-]+(?:#[a-z0-9-]+)?$/.test(url)) return siteOrigin + url;
   if (/^https?:\/\/[^\s]+$/.test(url)) return url;
-}
-
-function PreviewText({ text }: { text: string }) {
-  return <>{parseArticleText(text).map((part, index) => {
-    if (part.type === 'link') return <a key={index} href={siteOrigin + part.href} target="_blank" rel="noreferrer">{part.label}</a>;
-    if (part.type === 'citations') return (
-      <sup className="a-citation" key={index}>
-        {part.entries.map(({ label, source }, entryIndex) => (
-          <a key={entryIndex} href={'#source-' + source} aria-label={'منبع ' + label}>[{label}]</a>
-        ))}
-      </sup>
-    );
-    return part.value;
-  })}</>;
 }
 
 function BodyPhoto({ photo, legacy = false }: { photo?: ArticlePhoto | null; legacy?: boolean }) {
@@ -73,7 +60,7 @@ export function ArticlePreview({ fields, words, articles, recipes }: {
       </header>
 
       <div className="a-body" id="article-preview-content">
-        {fields.intro && <div className="a-intro"><p><PreviewText text={fields.intro} /></p></div>}
+        {fields.intro && <div className="a-intro"><p><ArticleText text={fields.intro} sources={fields.sources} previewOrigin={siteOrigin} /></p></div>}
         {!!fields.takeaways.filter(Boolean).length && (
           <section className="a-takeaways">
             <p className="a-eyebrow">{text.takeawaysLabel}</p>
@@ -85,9 +72,7 @@ export function ArticlePreview({ fields, words, articles, recipes }: {
         {fields.sections.map((section, index) => (
           <section className="a-section" key={index}>
             <h2>{section.title || 'عنوان بخش'}</h2>
-            {section.paragraphs.filter(Boolean).map((paragraph, paragraphIndex) => (
-              <p key={paragraphIndex}><PreviewText text={paragraph} /></p>
-            ))}
+            <ArticleBlocks section={section} sources={fields.sources} previewOrigin={siteOrigin} image={(photo, index) => <BodyPhoto key={index} photo={photo} />} />
             {bodyImageAfter && bodyImageAfter === section.id && bodyPhoto}
             <BodyPhoto photo={section.image} />
           </section>
@@ -98,7 +83,7 @@ export function ArticlePreview({ fields, words, articles, recipes }: {
             {fields.faq.map((item, index) => (
               <details key={index}>
                 <summary>{item.question || 'پرسش'} <span aria-hidden="true">+</span></summary>
-                <p><PreviewText text={item.answer} /></p>
+                <p><ArticleText text={item.answer} sources={fields.sources} previewOrigin={siteOrigin} /></p>
               </details>
             ))}
           </section>
