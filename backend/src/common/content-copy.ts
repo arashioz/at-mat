@@ -21,7 +21,7 @@ export const recipeCopy = {
   tipLabel: 'فوت آخر',
   tipTitle: 'برای خوش‌مزه‌تر شدن.',
   extraTitle: 'نکته‌های تکمیلی',
-  nutritionLabel: 'در هر وعده',
+  nutritionLabel: 'برآورد هر وعده',
   nutritionTitle: 'ارزش غذایی،\nدر یک نگاه.',
   nutritionIntro: 'این مقادیر تخمینی‌اند.',
   nutritionOutro: 'مقدار واقعی با برند مواد و روغن باقی‌مانده تغییر می‌کند.',

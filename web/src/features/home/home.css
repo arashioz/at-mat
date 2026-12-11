@@ -4,6 +4,8 @@
   --home-muted: #4b616c;
   --home-line: rgb(4 30 45 / .16);
   --home-light-blue: color-mix(in srgb, var(--brine-cyan) 34%, var(--brine-foam));
+  --home-brand-surface: color-mix(in srgb, var(--brine-green) 10%, var(--brine-cream));
+  --footer-edge-color: var(--home-brand-surface);
   color: var(--brine-ink);
   background: var(--brine-cream);
   font-feature-settings: 'ss01';
@@ -38,8 +40,7 @@
   gap: .8rem 2rem;
   margin-block-end: clamp(1.5rem, 4vw, 2.8rem);
 }
-.home-section__head h2,
-.home-story h2 {
+.home-section__head h2 {
   margin-block: .55rem .65rem;
   font-size: clamp(2rem, 5vw, 4.6rem);
   line-height: 1.14;
@@ -54,72 +55,12 @@
   text-wrap: pretty;
 }
 .home-section__head > .home-text-link { flex: none; }
-.home-story {
-  padding-block: clamp(3.5rem, 6vw, 6.25rem) clamp(4.5rem, 8vw, 7rem);
-}
-.home-story__layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
-  align-items: center;
-  gap: clamp(2rem, 6vw, 6rem);
-}
-.home-story__copy {
-  display: grid;
-  justify-items: start;
-  gap: clamp(.9rem, 1.7vw, 1.4rem);
-}
-.home-story h2 {
-  margin: 0;
-  font-size: clamp(2.4rem, 5.25vw, 5.3rem);
-}
-.home-story h2 span, .home-story .home-kicker { color: #125a42; }
-.home-story__copy > p:not(.home-kicker) {
-  max-inline-size: 32rem;
-  color: var(--home-muted);
-  font-size: clamp(.95rem, 1.5vw, 1.12rem);
-  line-height: 1.95;
-  text-wrap: pretty;
-}
-.home-story__image {
-  position: relative;
-  isolation: isolate;
-  inline-size: min(100%, 35rem);
-  padding-block-end: 1.15rem;
-  margin: 0 auto;
-}
-.home-story__image::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset-inline-end: 0;
-  inset-block-start: 6%;
-  inline-size: 89%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: #dcebe3;
-}
-.home-story__frame {
-  inline-size: 94%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  overflow: hidden;
-  background: #e6dfd1;
-}
-.home-story__image img {
-  display: block;
-  inline-size: 100%;
-  block-size: 100%;
-  object-fit: cover;
-  object-position: center;
-}
-
 .home-kitchen {
   --r-ink: var(--brine-ink);
   --r-muted: var(--home-muted);
   position: relative;
   background: var(--brine-ice);
 }
-.home-kitchen__edge { inset-block-start: -26px; inset-inline: 0; inline-size: 100%; color: var(--brine-ice); }
 .home-kitchen__grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -135,6 +76,9 @@
   --a-accent: #125a42;
   --a-muted: var(--home-muted);
   --a-line: var(--home-line);
+  --section-surface: var(--brine-cream);
+  position: relative;
+  background: var(--section-surface);
 }
 .home-journal__grid {
   display: grid;
@@ -161,21 +105,38 @@
 .home-journal .a-card__copy { padding: clamp(1rem, 2vw, 1.5rem); }
 .home-journal .a-card h3 { line-height: 1.45; }
 .home-journal .a-card h3 a:focus-visible { border-radius: .3rem; }
-.home-journal .a-card__read { align-self: flex-start; gap: .65rem; border-block-end: 0; }
-.home-journal .a-card__read::after { content: '←'; font-size: 1rem; }
 .home-journal .a-card__copy > p {
   overflow: hidden;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
 }
+.home-brand {
+  --section-surface: var(--home-brand-surface);
+  position: relative;
+  background: var(--section-surface);
+}
+.home-brand__layout {
+  display: grid;
+  grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+  gap: 1.4rem clamp(2rem, 7vw, 7rem);
+}
+.home-brand h2 {
+  color: #125a42;
+  font-size: clamp(2rem, 4.7vw, 4.3rem);
+  font-weight: 900;
+  line-height: 1.18;
+  text-wrap: balance;
+}
+.home-brand__copy { display: grid; justify-items: start; gap: .9rem; max-inline-size: 41rem; }
+.home-brand__copy p { color: #304941; font-size: clamp(.95rem, 1.45vw, 1.06rem); line-height: 1.95; }
 
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    .home-page:not([data-still]) :is(.home-story__frame, .home-kitchen .r-card__image, .home-journal .a-card__image) {
+    .home-page:not([data-still]) :is(.home-kitchen .r-card__image, .home-journal .a-card__image) {
       view-timeline-name: --home-photo;
     }
-    .home-page:not([data-still]) :is(.home-story__frame, .home-kitchen .r-card__image, .home-journal .a-card__image) img {
+    .home-page:not([data-still]) :is(.home-kitchen .r-card__image, .home-journal .a-card__image) img {
       animation: home-photo-in linear both;
       animation-timeline: --home-photo;
       animation-range: entry 0% cover 42%;
@@ -189,6 +150,7 @@
 
 @media (max-width: 759px) {
   .home-section__head { display: grid; align-items: start; }
+  .home-brand__layout { grid-template-columns: minmax(0, 1fr); }
   .home-kitchen__grid,
   .home-kitchen__grid:has(> :nth-child(3)) {
     grid-template-columns: none;
@@ -203,8 +165,6 @@
     scrollbar-color: #8eacbf transparent;
   }
   .home-kitchen__grid > * { scroll-snap-align: start; }
-  .home-story__layout { grid-template-columns: minmax(0, 1fr); }
-  .home-story__image { inline-size: min(93%, 27rem); }
   .home-journal__grid {
     grid-auto-columns: min(77vw, 22rem);
     margin-inline: calc(-1 * var(--home-gutter));

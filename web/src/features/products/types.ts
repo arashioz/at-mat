@@ -13,7 +13,7 @@ export interface ProductCopy {
   description: string;
   steps: readonly Ingredient[];
   nutrition: ProductNutrition;
-  notes: readonly { figure: string; unit: string; text: string }[];
+  preparation: string;
   storage: string;
   warning: string;
   origin: string;
@@ -25,16 +25,14 @@ export interface ProductCopy {
   contact: { phone: { label: string; href: string }; email: { label: string; href: string } };
 }
 export interface FlavorTheme {
-  heroText?: string;
+  heroText: string;
   accent: string;
   deep: string;
   navy: string;
   pale: string;
-  notes: string;
-  heroTop: string;
-  heroBottom: string;
-  heroGlow: string;
-  light: readonly [number, number, number];
+  /** Printed color sampled from the uploaded lid artwork in sRGB. */
+  heroColor: string;
+  nutrition?: { color: string; text: string };
 }
 export interface FlavorDefinition {
   slug: string;

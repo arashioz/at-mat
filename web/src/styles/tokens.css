@@ -12,8 +12,20 @@
   --brine-ice: #e9f2f8;
   --brine-cream: #f8f4ec;
   --brine-red: #d7322c;
+  --at-nav-ink: #324e54;
+  --at-nav-accent: #125a42;
+  --at-nav-active: #e6efe1;
+  --at-nav-surface: rgb(255 253 248 / .97);
+  --at-nav-border: rgb(4 30 45 / .12);
+  --at-nav-shadow: 0 6px 20px -7px rgb(4 30 45 / .32), 0 1px 3px rgb(4 30 45 / .1);
+  --at-action-mint: #dcebe3;
   --font-persian: var(--font-peyda, "Peyda"), system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
   --font-latin: "Arial Black", "Arial Narrow", Arial, sans-serif;
   --header-h: 4.5rem;
+  --at-touch-size: 44px;
+  --at-action-padding: .45rem .9rem;
+  --at-dialog-gutter: .75rem;
+  --at-dialog-padding: 1rem;
+  --at-dialog-radius: 1.1rem;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }

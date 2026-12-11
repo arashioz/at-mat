@@ -1,9 +1,8 @@
 'use client';
 import { useEffect, useRef } from 'react';
-export function ArticleReaderNav({ sections, questionsTitle, sourcesTitle }: {
+export function ArticleReaderNav({ sections, questionsTitle }: {
   sections: { id: string; title: string }[];
   questionsTitle?: string;
-  sourcesTitle: string;
 }) {
   const progress = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -25,7 +24,6 @@ export function ArticleReaderNav({ sections, questionsTitle, sourcesTitle }: {
         <nav aria-label="فهرست مقاله"><ol>
           {sections.map(section => <li key={section.id}><a href={`#${section.id}`}>{section.title}</a></li>)}
           {questionsTitle && <li><a href="#article-faq">{questionsTitle}</a></li>}
-          <li><a href="#article-sources">{sourcesTitle}</a></li>
         </ol></nav>
       </details>
     </aside>

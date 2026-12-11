@@ -21,7 +21,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export async function generateViewport({ params }: Props): Promise<Viewport> {
   const product = getFlavor((await params).flavor);
-  return { themeColor: product?.theme.heroTop ?? '#041e2d' };
+  return { themeColor: product?.theme.heroColor ?? '#041e2d' };
 }
 
 export default async function FlavorPage({ params, searchParams }: Props) {

@@ -5,11 +5,11 @@ import { usePathname } from 'next/navigation';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
-import { animateBrandEdges, animateCardStack } from '../brine/scroll-effects';
+import { animateCardStack } from '../brine/scroll-effects';
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
 
-export function RecipeMotion({ children, className = '', style }: { children: ReactNode; className?: string; style?: CSSProperties }) {
+export function RecipeMotion({ children, className = 'r-site', style }: { children: ReactNode; className?: string; style?: CSSProperties }) {
   const root = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
 
@@ -19,11 +19,7 @@ export function RecipeMotion({ children, className = '', style }: { children: Re
     const media = gsap.matchMedia();
     media.add('(prefers-reduced-motion: no-preference)', () => {
       const lines = page.querySelectorAll('[data-recipe-line]');
-      const photos = page.querySelectorAll('[data-recipe-photo]');
-      const intro = gsap.timeline({ defaults: { ease: 'expo.out' } });
-      if (lines.length) intro.from(lines, { yPercent: 115, duration: 1, stagger: 0.1 }, 0.1);
-      if (photos.length) intro.from(photos, { y: 24, opacity: 0, duration: 1.1 }, 0.18);
-      animateBrandEdges(page);
+      if (lines.length) gsap.from(lines, { yPercent: 115, duration: 1, stagger: 0.1, delay: 0.1, ease: 'expo.out' });
     });
     media.add({ motion: '(prefers-reduced-motion: no-preference)', stack: '(max-width: 899px) and (min-height: 580px)' }, ({ conditions }) => {
       const list = page.querySelector<HTMLElement>('[data-related-cards]');
@@ -58,5 +54,5 @@ export function RecipeMotion({ children, className = '', style }: { children: Re
     preference.addEventListener('change', cancel);
     return () => { observer.disconnect(); mutation.disconnect(); animations.forEach(animation => animation.cancel()); preference.removeEventListener('change', cancel); };
   }, [pathname]);
-  return <div className={`r-site ${className}`} ref={root} style={style}>{children}</div>;
+  return <div className={className} ref={root} style={style}>{children}</div>;
 }

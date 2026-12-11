@@ -1,4 +1,4 @@
-import { brineCopy } from '@/features/brine/content';
+import { brineCopy } from '../brine/content';
 import type { FlavorDefinition } from './types';
 
 /**
@@ -12,17 +12,13 @@ import type { FlavorDefinition } from './types';
  */
 const commonCopy = {
   netWeight: '۱۸۰',
+  preparation: brineCopy.preparation,
   storage: brineCopy.storage,
   warning: brineCopy.warning,
   origin: brineCopy.origin,
   contact: brineCopy.contact,
 };
 const legend = brineCopy.nutrition.legend;
-const oilNotes = [
-  brineCopy.notes[0],
-  { figure: '۱۸۰', unit: 'گرم', text: 'وزن ماهی و مایع داخل قوطی.' },
-  { figure: '۷۲٪', unit: 'وزن آبکش', text: 'پس از آبکش کردن، حدود ۱۳۰ گرم ماهی در هر قوطی می‌ماند.' },
-] as const;
 
 /**
  * Remaining labels: pepper -03 / lid -10, smoked -04 / lid -11, dill -06 / lid -13.
@@ -63,7 +59,6 @@ export const pepperFlavor: FlavorDefinition = {
     description: 'فلفل قرمز به فیلهٔ روشن تن ماهی ات‌مت در روغن آفتابگردان تندی می‌دهد. آن را با ذرت و چدار لای نان تورتیلای برشته امتحان کن.',
     steps: [...flavoredOilSteps, { id: 'pepper', title: 'فلفل قرمز', fact: 'فلفل قرمز چاشنی این طعم است.' }],
     nutrition: flavoredNutrition('۱۶۷٫۲۲', '۱۱٫۱۲', '۱٫۱۹'),
-    notes: oilNotes,
     recipes: {
       title: ['یک تابه،', 'چند لقمهٔ تند.'],
       note: 'تن فلفلی را با پنیر در نان برشته کن یا به برنج و املت تابه‌ای اضافه کن.',
@@ -75,9 +70,8 @@ export const pepperFlavor: FlavorDefinition = {
     },
   },
   theme: {
-    accent: '#b50920', deep: '#790519', navy: '#350910', pale: '#fff0ed', notes: '#f9dfd8',
-    heroTop: '#bf0b22', heroBottom: '#850416', heroGlow: '#FF52364D',
-    light: [1, 0.3, 0.22],
+    accent: '#b50920', deep: '#790519', navy: '#350910', pale: '#fff0ed',
+    heroColor: '#970007', heroText: 'var(--brine-foam)',
   },
 };
 
@@ -94,7 +88,6 @@ export const smokedFlavor: FlavorDefinition = {
     description: 'فیلهٔ روشن تن ماهی ات‌مت در روغن آفتابگردان با طعم‌دهندهٔ طبیعی دود. با چدارِ آب‌شده در نان برشته سرو کن یا به سوپ ذرت و سیب‌زمینی اضافه‌اش کن.',
     steps: [...flavoredOilSteps, { id: 'smoke', title: 'طعم دود', fact: 'طعم‌دهندهٔ طبیعی دود، طبق برچسب قوطی.' }],
     nutrition: flavoredNutrition('۱۷۴٫۰۶', '۱۱٫۹۴', '۱٫۰۶'),
-    notes: oilNotes,
     recipes: {
       title: ['شام گرم', 'با طعم دود.'],
       note: 'تن دودی کنار چدار و نان برشته یک ساندویچ گرم می‌شود. برای شامی که با قاشق می‌خوری، سوپ ذرت را ببین.',
@@ -106,9 +99,9 @@ export const smokedFlavor: FlavorDefinition = {
     },
   },
   theme: {
-    accent: '#a74610', deep: '#71320d', navy: '#291c16', pale: '#f5eee6', notes: '#ede0d1',
-    heroTop: '#30302e', heroBottom: '#171715', heroGlow: '#E36E1930',
-    light: [1, 0.52, 0.2],
+    accent: '#a74610', deep: '#71320d', navy: '#291c16', pale: '#f5eee6',
+    heroColor: '#181818', heroText: 'var(--brine-foam)',
+    nutrition: { color: '#e45a01', text: '#1b0d05' },
   },
 };
 
@@ -125,10 +118,6 @@ export const dillFlavor: FlavorDefinition = {
     description: 'شوید به فیلهٔ روشن تن ماهی ات‌مت در روغن آفتابگردان عطر می‌دهد. این طعم به کوکو سبزی می‌آید و با ماکارونی، خیار و نخودفرنگی هم یک سالاد سرد می‌سازد.',
     steps: [...flavoredOilSteps, { id: 'dill', title: 'شوید', fact: 'عطر این طعم از شوید می‌آید.' }],
     nutrition: flavoredNutrition('۱۶۷٫۸۵', '۱۲٫۷۶', '۱٫۱۸'),
-    notes: [
-      oilNotes[0], oilNotes[1],
-      { figure: '۷۴٪', unit: 'وزن آبکش', text: 'پس از آبکش کردن، حدود ۱۳۳ گرم ماهی در هر قوطی می‌ماند.' },
-    ],
     recipes: {
       title: ['از سالاد سرد', 'تا کوکوی گرم.'],
       note: 'سالاد ماکارونی را سرد سرو کن. برای شام، کوکو سبزی یا کدوی شکم‌پر را با تن شویدی امتحان کن.',
@@ -140,9 +129,8 @@ export const dillFlavor: FlavorDefinition = {
     },
   },
   theme: {
-    accent: '#007f4b', deep: '#005637', navy: '#063b29', pale: '#eaf5e9', notes: '#dcefd5',
-    heroTop: '#00975b', heroBottom: '#00613e', heroGlow: '#6CDE8B38',
-    light: [0.3, 0.9, 0.55],
+    accent: '#007f4b', deep: '#005637', navy: '#063b29', pale: '#eaf5e9',
+    heroColor: '#00924b', heroText: '#051108',
   },
 };
 
@@ -173,7 +161,6 @@ export const sunflowerFlavor: FlavorDefinition = {
       ],
       legend,
     },
-    notes: oilNotes,
     recipes: {
       title: ['سالاد خنک', 'یا نودل تابه‌ای؟'],
       note: 'تن آفتابگردان را با آووکادو و ذرت در سالاد سرو کن. اگر غذای گرم می‌خواهی، نودل کنجدی یا پای سیب‌زمینی را ببین.',
@@ -189,12 +176,8 @@ export const sunflowerFlavor: FlavorDefinition = {
     deep: '#705000',
     navy: '#302407',
     pale: '#fff8df',
-    notes: '#fffaf0',
-    heroText: '#302407',
-    heroTop: '#fcc000',
-    heroBottom: '#d8a400',
-    heroGlow: '#FFE00061',
-    light: [1, 0.82, 0.18],
+    heroColor: '#fdcd00', heroText: '#1a1000',
+    nutrition: { color: '#fbc000', text: '#302407' },
   },
 };
 
@@ -225,7 +208,6 @@ export const oliveOilFlavor: FlavorDefinition = {
       ],
       legend,
     },
-    notes: oilNotes,
     recipes: {
       title: ['سالاد نیشواز', 'یا اسپاگتی؟'],
       note: 'لیمو و خردل چاشنی سالاد نیشوازند. اگر پاستا دوست داری، زیتون و کیپر کنار تن در روغن زیتون خوب می‌نشینند.',
@@ -241,10 +223,7 @@ export const oliveOilFlavor: FlavorDefinition = {
     deep: '#343c00',
     navy: '#202600',
     pale: '#f3f5e7',
-    notes: '#f8f8ef',
-    heroTop: '#647400',
-    heroBottom: '#343c00',
-    heroGlow: '#A4B82C4D',
-    light: [0.64, 0.72, 0.17],
+    heroColor: '#1c2301', heroText: 'var(--brine-foam)',
+    nutrition: { color: '#aeae00', text: '#202600' },
   },
 };

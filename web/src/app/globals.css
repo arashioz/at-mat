@@ -70,20 +70,6 @@ img { max-inline-size: 100%; }
   cursor: pointer;
 }
 
-.brine-current {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(ellipse at 22% 10%, #60DAFF3D, transparent 60%),
-    radial-gradient(ellipse at 55% 48%, transparent 32%, #06274E61 100%);
-}
-.brine-current canvas {
-  display: block;
-  inline-size: 100%;
-  block-size: 100%;
-}
-
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
 }

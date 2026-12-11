@@ -6,13 +6,14 @@ import { useEffect, useRef } from 'react';
 import type { BrineImage } from '@/features/brine/types';
 import { CanArtwork } from '@/features/products/can-artwork';
 import { NavIcon } from './nav-icons';
-import { aboutLink, articlesLink, recipesLink } from './site-links';
+import { aboutLink, articlesLink, kitchenLink, recipesLink } from './site-links';
 
 type NavProduct = { slug: string; label: string; lid: BrineImage };
 const contentLinks = [
   { ...recipesLink, icon: 'recipes' },
   { ...articlesLink, icon: 'articles' },
   { ...aboutLink, icon: 'about' },
+  { ...kitchenLink, icon: 'cooking' },
 ] as const;
 
 export function BottomNavigation({ logo, products }: { logo: string; products: NavProduct[] }) {
@@ -72,15 +73,18 @@ export function BottomNavigation({ logo, products }: { logo: string; products: N
 
   return (
     <nav ref={nav} className="site-nav" aria-label="منوی اصلی سایت">
-      <Link className="site-nav__logo" href="/" prefetch={false} aria-label="ات‌مت، صفحهٔ اصلی"
-        aria-current={pathname === '/' ? 'page' : undefined}>
-        <img src={logo} alt="" width={700} height={447} />
-      </Link>
-      {contentLinks.map(({ href, label, icon }) => (
-        <Link className="site-nav__link" key={href} href={href} prefetch={false} aria-current={currentLocation(href)}>
-          <NavIcon name={icon} /><span>{label}</span>
+      <div className="site-nav__pages">
+        <Link className="site-nav__logo" href="/" prefetch={false} aria-label="ات‌مت، صفحهٔ اصلی"
+          aria-current={pathname === '/' ? 'page' : undefined}>
+          <img src={logo} alt="" width={700} height={447} />
         </Link>
-      ))}
+        {contentLinks.map(({ href, label, icon }) => (
+          <Link className="site-nav__link" key={href} href={href} prefetch={false}
+            aria-label={label} aria-current={currentLocation(href)}>
+            <NavIcon name={icon} />
+          </Link>
+        ))}
+      </div>
       <details ref={disclosure} className="site-flavors" data-current={!!activeProduct || undefined}
         suppressHydrationWarning
         onBlur={event => {
@@ -92,22 +96,16 @@ export function BottomNavigation({ logo, products }: { logo: string; products: N
           event.currentTarget.open = false;
           summary.current?.focus();
         }}>
-        <summary ref={summary}>
+        <summary ref={summary} aria-label={activeProduct ? `انتخاب طعم، طعم فعلی ${activeProduct.label}` : 'انتخاب طعم'}>
           <CanArtwork className="site-can" lid={current.lid} />
-          <span className="site-flavors__label">
-            طعم‌ها<svg className="site-flavors__chevron" viewBox="0 0 16 16" width="12" height="12"
-              fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="m4 10 4-4 4 4" />
-            </svg>
-          </span>
         </summary>
         <ul className="site-flavors__panel">
           {products.map(product => (
             <li key={product.slug}>
-              <Link href={`/flavors/${product.slug}`} prefetch={false} aria-current={product === activeProduct ? 'page' : undefined}
+              <Link href={`/flavors/${product.slug}`} prefetch={false} aria-label={product.label}
+                aria-current={product === activeProduct ? 'page' : undefined}
                 onClick={() => { if (disclosure.current) disclosure.current.open = false; }}>
                 <CanArtwork className="site-can" lid={product.lid} loading="lazy" />
-                <span>{product.label}</span>
               </Link>
             </li>
           ))}

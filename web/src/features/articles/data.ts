@@ -23,7 +23,10 @@ export const getArticle = cache(async (slug: string): Promise<Article | null> =>
     ...item,
     cover: media(item.cover),
     bodyImage: media(item.bodyImage),
-    sections: item.sections.map(section => ({ ...section, image: media(section.image) })),
+    sections: item.sections.map(section => ({
+      ...section, image: media(section.image),
+      inserts: section.inserts?.map(insert => insert.kind === 'image' ? { ...insert, photo: media(insert.photo) } : insert),
+    })),
   } : null;
 });
 export const getArticleLogo = cache(async () => {
@@ -32,4 +35,3 @@ export const getArticleLogo = cache(async () => {
   if (!entry?.key || !entry.url) throw new Error('لوگوی آپلودشده ات‌مت پیدا نشد');
   return `/media/${entry.key.split('/').map(encodeURIComponent).join('/')}`;
 });
-export const articleDate = (value: string) => new Intl.DateTimeFormat('fa-IR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Tehran' }).format(new Date(value));

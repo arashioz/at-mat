@@ -1,17 +1,5 @@
 import { gsap } from 'gsap';
 
-/** Move the repeating pattern, so stronger motion never exposes a gap at either edge. */
-export function animateBrandEdges(page: HTMLElement) {
-  page.querySelectorAll<SVGSVGElement>('.b-brand-edge').forEach(edge => {
-    const pattern = edge.querySelector('pattern');
-    if (!pattern) return;
-    gsap.fromTo(pattern, { attr: { patternTransform: 'translate(220 0)' } }, {
-      attr: { patternTransform: 'translate(-220 0)' }, ease: 'none',
-      scrollTrigger: { trigger: edge, start: 'top bottom', end: 'bottom top', scrub: true },
-    });
-  });
-}
-
 /** Shared choreography for product serving ideas and related recipe cards. */
 export function animateCardStack(list: HTMLElement, stacked: boolean, selectors: { card: string; scroll: string; caption: string }) {
   list.toggleAttribute('data-stacked', stacked);

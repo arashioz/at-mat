@@ -1,37 +1,64 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import type { RecipeCardData } from './data';
-import { RecipeCard } from './recipe-card';
-import { RecipeAssistant } from '@/features/kitchen/recipe-assistant';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { LibraryFilters } from '@/features/site/library-filters';
+import { LibrarySearch } from '@/features/site/library-search';
 import { normalizePersianSearch } from '@/lib/persian-search';
+import type { RecipeCardData } from './data';
+import { LibraryCard } from '@/features/site/library-card';
 
-const filters = ['همه', 'سالاد', 'ساندویچ', 'پاستا و نودل', 'غذاهای گرم'];
-const flavors = [['brine', 'آب‌نمک'], ['olive-oil', 'روغن زیتون'], ['sunflower', 'آفتابگردان'], ['pepper', 'فلفلی'], ['smoked', 'دودی'], ['dill', 'شویدی']];
+const pageSize = 7;
 
 export function RecipeBrowser({ recipes }: { recipes: RecipeCardData[] }) {
-  const [filter, setFilter] = useState('همه');
-  const [flavor, setFlavor] = useState('all');
+  const [limit, setLimit] = useState(pageSize);
   const [query, setQuery] = useState('');
-  const visible = useMemo(() => {
+  const [category, setCategory] = useState('');
+  const grid = useRef<HTMLDivElement>(null);
+  const previousLimit = useRef(limit);
+  const categories = useMemo(() => Array.from(new Set(recipes.map(recipe => recipe.category)),
+    value => ({ value, label: value })), [recipes]);
+  const results = useMemo(() => {
     const search = normalizePersianSearch(query);
-    return recipes.filter(recipe => {
-      const group = recipe.category.includes('سالاد') ? 'سالاد' : recipe.category === 'ساندویچ' ? 'ساندویچ' : ['پاستا', 'نودل'].includes(recipe.category) ? 'پاستا و نودل' : 'غذاهای گرم';
-      return (filter === 'همه' || group === filter) && (flavor === 'all' || flavor === recipe.flavor) && normalizePersianSearch(`${recipe.title} ${recipe.intro} ${recipe.flavorLabel}`).includes(search);
-    });
-  }, [recipes, filter, flavor, query]);
-  const reset = () => { setFilter('همه'); setFlavor('all'); setQuery(''); };
+    return recipes.filter(recipe =>
+      (!category || recipe.category === category) &&
+      (!search || normalizePersianSearch(`${recipe.title} ${recipe.category} ${recipe.flavorLabel} ${recipe.intro}`).includes(search)),
+    );
+  }, [recipes, query, category]);
+
+  useEffect(() => {
+    if (previousLimit.current < limit) {
+      grid.current?.children[previousLimit.current]?.querySelector('a')?.focus();
+    }
+    previousLimit.current = limit;
+  }, [limit]);
+
   return (
-    <section className="r-library" id="recipe-library" aria-labelledby="library-title">
-      <div className="r-library__head" data-recipe-reveal><div><p className="r-section-label">آشپزخانهٔ ات‌مت</p><h2 id="library-title">با مواد تو،<br /><span>به سلیقهٔ تو.</span></h2></div><p>از یک ایده شروع کن؛ با هم به رسپی برسیم.</p></div>
-      <RecipeAssistant />
-      <div className="r-browser-tools"><details className="r-direct-search"><summary>جست‌وجوی مستقیم در رسپی‌های آماده</summary><div className="r-search-row">
-        <label className="r-search at-search-control"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 5 5" /></svg><span className="sr-only">جست‌وجو میان رسپی‌ها</span><input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="امروز هوس چی کردی؟" /></label>
-        <label className="r-flavor-select"><span className="sr-only">فیلتر بر اساس طعم تن ماهی</span><select value={flavor} onChange={e => setFlavor(e.target.value)}><option value="all">همهٔ طعم‌ها</option>{flavors.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>
-      </div></details>
-      <div className="r-filter-row"><div className="r-filters" role="group" aria-label="دسته‌بندی رسپی‌ها">{filters.map(item => <button key={item} className="at-pill" type="button" aria-pressed={filter === item} onClick={() => setFilter(item)}>{item}</button>)}</div><p className="r-count" role="status" aria-live="polite">{visible.length.toLocaleString('fa-IR')} رسپی</p></div></div>
-      {visible.length ? <div className="r-grid">{visible.map(recipe => <RecipeCard key={recipe.slug} recipe={recipe} />)}</div> : <div className="r-empty"><h3>این ترکیب را پیدا نکردیم.</h3><p>نام غذا یا طعم دیگری را امتحان کن.</p><button type="button" onClick={reset}>نمایش همهٔ رسپی‌ها</button></div>}
-      <p className="r-library__footnote">زمان‌های رسپی از تنِ آماده حساب شده‌اند؛ ۲۰ دقیقه جوشاندن قوطی، جدا از زمان دستور است.</p>
+    <section className="at-library r-library" id="recipe-library" aria-labelledby="library-title">
+      <h2 id="library-title">رسپی‌های ات‌مت</h2>
+      <div className="at-library__grid at-library__search">
+        <LibrarySearch label="جست‌وجو در رسپی‌ها" placeholder="نام غذا یا طعم تن ماهی" value={query}
+          onChange={value => { setQuery(value); setLimit(pageSize); }} />
+      </div>
+      {recipes.length > 0 && <div className="at-library__filters">
+        <LibraryFilters label="نوع غذا" allLabel="همهٔ غذاها" options={categories} value={category}
+          onChange={value => { setCategory(value); setLimit(pageSize); }} />
+      </div>}
+      {results.length ? (
+        <div className="at-library__grid" id="recipe-grid" ref={grid}>
+          {results.slice(0, limit).map(recipe => (
+            <LibraryCard key={recipe.slug} href={`/recipes/${recipe.slug}`} title={recipe.title} excerpt={recipe.intro}
+              category={recipe.category} detail={`${recipe.duration} · تن ${recipe.flavorLabel}`} photo={recipe.photos['cover-a']} />
+          ))}
+        </div>
+      ) : <p className="r-empty" role="status">{
+        !recipes.length ? 'هنوز رسپی‌ای منتشر نشده.' : 'رسپی‌ای با این انتخاب پیدا نشد.'
+      }</p>}
+      {limit < results.length && (
+        <button className="r-library__more" type="button" aria-controls="recipe-grid"
+          onClick={() => setLimit(current => current + pageSize)}>
+          رسپی‌های بیشتر
+        </button>
+      )}
     </section>
   );
 }

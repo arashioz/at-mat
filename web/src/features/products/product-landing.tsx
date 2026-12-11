@@ -1,6 +1,4 @@
 import type { CSSProperties } from 'react';
-import { RecipeComments } from '../recipes/recipe-comments';
-import { BrineCurrent } from '@/features/brine/brine-current';
 import { WeightBadge } from '@/features/brine/weight-badge';
 import { IngredientTabs } from '@/features/brine/ingredient-tabs';
 import { BrandEdge } from '@/features/brine/brand-edge';
@@ -8,15 +6,11 @@ import { BrineNutrition } from '@/features/brine/brine-nutrition';
 import { BrineMotion } from '@/features/brine/brine-motion';
 import { CanStage } from '@/features/brine/can-stage';
 import { getFlavorMedia } from './media';
+import { flavorHeroStyle } from './flavor-hero-style';
 import type { FlavorDefinition } from './types';
 import { SiteFooter } from '@/features/site/site-footer';
 import { getPublishedRecipes } from '@/features/recipes/data';
 import './product-landing.css';
-
-/** Converts a #RRGGBB colour and an alpha value (0–1) into #RRGGBBAA. */
-function withAlpha(hex: string, alpha: number) {
-  return `${hex}${Math.round(alpha * 255).toString(16).padStart(2, '0').toUpperCase()}`;
-}
 
 /** Mixes a #RRGGBB colour with white by the given share (0–1), returning opaque #RRGGBB. */
 function mixWithWhite(hex: string, share: number) {
@@ -37,23 +31,23 @@ export async function ProductLanding({ product, staticMode }: { product: FlavorD
   });
   const theme = product.theme;
   const style = {
+    ...flavorHeroStyle(theme),
     '--brine-blue': theme.accent, '--brine-deep': theme.deep, '--brine-navy': theme.navy,
-    '--brine-ice': theme.pale, '--product-notes': theme.notes,
-    '--hero-ink': theme.heroText ?? '#f4fbfe',
-    '--hero-top': theme.heroTop, '--hero-bottom': theme.heroBottom, '--hero-glow': theme.heroGlow,
-    '--brine-blue-glow': withAlpha(theme.accent, 0.24), '--brine-navy-shade': withAlpha(theme.navy, 0.38),
-    '--brine-blue-tint': withAlpha(theme.accent, 0.05), '--weight-border': mixWithWhite(theme.deep, 0.2),
+    '--brine-ice': theme.pale,
+    '--weight-border': mixWithWhite(theme.deep, 0.2),
+    '--nutrition-color': theme.nutrition?.color ?? theme.deep,
+    '--nutrition-ink': theme.nutrition?.text,
+    '--nutrition-card': theme.nutrition ? theme.pale : undefined,
   } as CSSProperties;
   const posterStyle = { '--wrap': `url("${media.wrapSmall.url}")`, '--lid': `url("${media.lid.url}")` } as CSSProperties;
 
   return (
     <BrineMotion key={product.slug} staticMode={staticMode} style={style} flavor={product.slug}>
       <noscript><style>{'.b-loader{display:none!important}html.is-loading{overflow:auto!important}'}</style></noscript>
-      <CanStage wrap={media.wrap} wrapSmall={media.wrapSmall} lid={media.lid} staticMode={staticMode} netWeight={copy.netWeight} lightColor={theme.light} />
+      <CanStage wrap={media.wrap} wrapSmall={media.wrapSmall} lid={media.lid} staticMode={staticMode} netWeight={copy.netWeight} />
 
       <main id="main-content" tabIndex={-1}>
-        <section className="b-hero" aria-labelledby="brine-title">
-          <BrineCurrent phase="hero" staticMode={staticMode} lightColor={theme.light} />
+        <section className="b-hero flavor-surface" aria-labelledby="brine-title">
           <h1 id="brine-title" className="b-hero__title">
             {copy.headline.map((line) => (
               <span className="b-mask" key={line}><span data-line>{line}</span></span>
@@ -88,30 +82,19 @@ export async function ProductLanding({ product, staticMode }: { product: FlavorD
           </div>
         </section>
 
-        <BrineNutrition nutrition={copy.nutrition} />
-
-        <section className="b-notes" aria-label="نکته‌های مصرف">
-          <ul className="b-notes__row">
-            {copy.notes.map((note) => (
-              <li key={note.figure} className="b-note">
-                <p className="b-note__figure"><b>{note.figure}</b><span>{note.unit}</span></p>
-                <p className="b-note__text">{note.text}</p>
-              </li>
-            ))}
-          </ul>
-          <p className="b-notes__small">{copy.storage} {copy.warning}</p>
-        </section>
-
         <section className="b-recipes" id="recipes" aria-labelledby="recipes-title">
           <BrandEdge id="recipes-logo-start" className="b-recipes__edge" />
           <header className="b-recipes__head">
-            <p className="b-kicker" data-reveal><b>۰۳</b>پیشنهاد سرو</p>
+            <p className="b-kicker" data-reveal><b>۰۲</b>پیشنهاد سرو</p>
             <h2 id="recipes-title">
               {recipes.title.map((line) => (
                 <span className="b-mask" key={line}><span data-line>{line}</span></span>
               ))}
             </h2>
-            <p className="b-recipes__note" data-reveal>{recipes.note}</p>
+            <div className="b-recipes__note">
+              <p data-reveal>{recipes.note}</p>
+              <p className="b-recipes__preparation">{copy.preparation}</p>
+            </div>
           </header>
           {ideas.length ? <ol className="b-cards">
             {ideas.map(({ recipe, image }) => {
@@ -136,10 +119,10 @@ export async function ProductLanding({ product, staticMode }: { product: FlavorD
             })}
           </ol> : <p className="b-recipes__note"><a href="/recipes" className="r-text-link">همهٔ دستورهای پخت</a></p>}
         </section>
-        <RecipeComments slug={product.slug} kind="flavor" />
+        <BrineNutrition nutrition={copy.nutrition} />
       </main>
 
-      <SiteFooter logo={media.logo.url} flavor={product.slug} headline={copy.headline} />
+      <SiteFooter logo={media.logo.url} flavor={product.slug} />
     </BrineMotion>
   );
 }
