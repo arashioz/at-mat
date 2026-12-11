@@ -1,4 +1,4 @@
-export const INSIGHT_KEYS = ['articles', 'recipes', 'comments', 'site-users', 'products', 'sales-outlets', 'customers', 'collaboration', 'library'] as const;
+export const INSIGHT_KEYS = ['articles', 'recipes', 'comments', 'site-users', 'products', 'sales-outlets', 'customers', 'collaboration', 'library', 'campaigns'] as const;
 export type InsightKey = typeof INSIGHT_KEYS[number];
 export type InsightMetric = { key: string; label: string; value: number; suffix?: string; tone?: 'attention' | 'positive'; href?: string };
 export type SectionInsight = { key: InsightKey; title: string; href: string; metrics: InsightMetric[]; samples: number; hint?: string };

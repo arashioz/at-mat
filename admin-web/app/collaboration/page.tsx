@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { collaborationKinds, collaborationLabels, type CollaborationKind } from '../../../backend/src/common/collaboration';
+import { collaborationKinds, collaborationLabels, feedbackLabels, type CollaborationKind, type FeedbackType } from '../../../backend/src/common/collaboration';
+import { getFlavor } from '../../../web/src/features/products/catalog';
 import { CollectionState, faCount } from '../../components/AdminForms';
 import { AppShell, useAdminWorkspace } from '../../components/AppShell';
 import { apiFetch } from '../../lib/api';
@@ -11,20 +12,28 @@ import './collaboration-admin.css';
 type Request = {
   _id: string;
   kind: CollaborationKind;
-  name: string;
-  phone: string;
-  city: string;
+  name?: string;
+  phone?: string;
+  city?: string;
   email?: string;
   company?: string;
   jobArea?: string;
   resumeUrl?: string;
-  details: string;
+  details?: string;
+  rating?: number;
+  feedbackType?: FeedbackType;
+  productSlug?: string;
   reviewed: boolean;
   createdAt: string;
 };
-type RequestPage = { items: Request[]; total: number; pageSize: number };
+type RequestPage = { items: Request[]; total: number; pageSize: number; averageRating?: number | null };
 type StatusFilter = '' | 'new' | 'reviewed';
 const date = new Intl.DateTimeFormat('fa-IR', { dateStyle: 'medium' });
+const score = new Intl.NumberFormat('fa-IR', { maximumFractionDigits: 2 });
+const detailsLabels: Record<CollaborationKind, string> = {
+  sales: 'سابقهٔ فروش و محدودهٔ پوشش', employment: 'تجربه و مهارت‌ها',
+  satisfaction: 'توضیحات مشتری', feedback: 'متن پیام',
+};
 
 function CollaborationInbox() {
   const { token } = useAdminWorkspace();
@@ -85,9 +94,14 @@ function CollaborationInbox() {
   return (
     <section className="admin-panel collaboration-inbox" aria-busy={loading}>
       <div className="admin-panel-head">
-        <div><h2>صندوق درخواست‌ها</h2>{data && !loading && !error && <p role="status">{faCount(data.total)} درخواست</p>}</div>
+        <div>
+          <h2>صندوق فرم‌ها</h2>
+          {data && !loading && !error && <p role="status">{faCount(data.total)} پاسخ
+            {data.averageRating != null && <> · میانگین رضایت {score.format(data.averageRating)} از ۵</>}
+          </p>}
+        </div>
         <div className="collaboration-inbox__filters">
-          <label className="admin-field"><span>نوع درخواست</span>
+          <label className="admin-field"><span>نوع فرم</span>
             <select className="admin-input" value={kind} disabled={reviewing !== null} onChange={event => {
               setKind(event.target.value as CollaborationKind | ''); setPage(1); setReviewError('');
             }}>
@@ -115,21 +129,25 @@ function CollaborationInbox() {
             <li key={item._id}>
               <details className="collaboration-inbox__request">
                 <summary>
-                  <span><strong>{item.name}</strong><small>{collaborationLabels[item.kind]} · {item.city}</small></span>
+                  <span>
+                    <strong>{item.name || 'بدون نام'}</strong>
+                    <small>{[collaborationLabels[item.kind], item.city, item.feedbackType && feedbackLabels[item.feedbackType], item.rating != null && `${faCount(item.rating)} از ۵`].filter(Boolean).join(' · ')}</small>
+                  </span>
                   <span className={`admin-chip admin-chip--${item.reviewed ? 'live' : 'draft'}`}>{item.reviewed ? 'بررسی‌شده' : 'تازه'}</span>
                 </summary>
                 <div className="collaboration-inbox__details">
                   <dl>
                     <div><dt>تاریخ ثبت</dt><dd><time dateTime={item.createdAt}>{date.format(new Date(item.createdAt))}</time></dd></div>
-                    <div><dt>شمارهٔ تماس</dt><dd><a href={`tel:${item.phone}`}><bdi>{item.phone}</bdi></a></dd></div>
+                    {item.phone && <div><dt>شمارهٔ تماس</dt><dd><a href={`tel:${item.phone}`}><bdi>{item.phone}</bdi></a></dd></div>}
                     {item.email && <div><dt>ایمیل</dt><dd><a href={`mailto:${encodeURIComponent(item.email).replace('%40', '@')}`}><bdi>{item.email}</bdi></a></dd></div>}
                     {item.company && <div><dt>نام مجموعه</dt><dd>{item.company}</dd></div>}
                     {item.jobArea && <div><dt>حوزهٔ کاری</dt><dd>{item.jobArea}</dd></div>}
+                    {item.productSlug && <div><dt>محصول</dt><dd>{getFlavor(item.productSlug)?.copy.name ?? item.productSlug}</dd></div>}
                     {item.resumeUrl && /^https?:\/\//i.test(item.resumeUrl) && (
                       <div><dt>رزومه</dt><dd><a href={item.resumeUrl} target="_blank" rel="noopener noreferrer" title={item.resumeUrl}>باز کردن لینک رزومه</a></dd></div>
                     )}
                   </dl>
-                  <div><h3>{item.kind === 'sales' ? 'سابقهٔ فروش و محدودهٔ پوشش' : 'تجربه و مهارت‌ها'}</h3><p>{item.details}</p></div>
+                  {item.details && <div><h3>{detailsLabels[item.kind]}</h3><p>{item.details}</p></div>}
                   <button type="button" className="admin-button admin-button--secondary" disabled={reviewing !== null} onClick={() => void review(item)}>
                     {reviewing === item._id ? 'در حال ثبت…' : item.reviewed ? 'بازگرداندن به تازه' : 'علامت‌گذاری به‌عنوان بررسی‌شده'}
                   </button>
@@ -152,7 +170,7 @@ function CollaborationInbox() {
 
 export default function CollaborationAdminPage() {
   return (
-    <AppShell title="درخواست‌های همکاری" eyebrow="عملیات" description="درخواست‌های نمایندگی فروش و استخدام که از سایت ات‌مت ثبت شده‌اند."
+    <AppShell title="درخواست‌ها و بازخوردها" description="درخواست‌های همکاری، امتیاز رضایت مشتری و انتقادات و پیشنهادات ثبت‌شده در سایت."
       actions={<a className="admin-button admin-button--secondary" href={`${SITE_URL}/collaboration`} target="_blank" rel="noreferrer">مشاهدهٔ فرم‌های سایت</a>}>
       <CollaborationInbox />
     </AppShell>

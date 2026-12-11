@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { AdminIcon } from '../../components/AdminIcon';
-import { AdminSearch, CollectionState, faCount, normalizeQuery } from '../../components/AdminForms';
+import { AdminCreateButton } from '../../components/AdminCreate';
+import { AdminFilterGroup, AdminSearch, CollectionState, faCount, normalizeQuery } from '../../components/AdminForms';
 import { AppShell, useAdminWorkspace } from '../../components/AppShell';
 import { OutletMap } from '../../components/OutletMap';
 import { apiFetch } from '../../lib/api';
@@ -11,6 +12,9 @@ import { CUSTOMER_EDITORS } from '../../lib/navigation';
 import { OUTLET_KIND, type SalesOutlet, type SalesOutletFields, type SalesProduct } from '../../lib/sales-outlets';
 import { useCollection } from '../../lib/use-collection';
 import './sales-outlets.css';
+
+const outletKinds = [['', 'همهٔ مراکز'], ['store', 'فروشگاه‌ها'], ['distributor', 'مراکز پخش']] as const;
+const outletStatuses = [['active', 'فعال'], ['all', 'همهٔ وضعیت‌ها'], ['inactive', 'غیرفعال']] as const;
 
 function OutletEditor({ record, products, onClose, onSaved }: {
   record: SalesOutlet | null; products: SalesProduct[]; onClose: () => void; onSaved: (outlet: SalesOutlet) => void;
@@ -67,7 +71,7 @@ function OutletEditor({ record, products, onClose, onSaved }: {
     finally { setSaving(false); }
   }
 
-  return <dialog ref={dialog} className="outlet-editor" aria-labelledby="outlet-editor-title" onClose={onClose} onCancel={event => { event.preventDefault(); close(); }} onClick={event => { if (event.target === event.currentTarget) close(); }}>
+  return <dialog ref={dialog} className="admin-dialog outlet-editor" aria-labelledby="outlet-editor-title" onClose={onClose} onCancel={event => { event.preventDefault(); close(); }} onClick={event => { if (event.target === event.currentTarget) close(); }}>
     <form onSubmit={save}>
       <header className="outlet-editor__head"><div><p className="admin-kicker">مراکز فروش</p><h2 id="outlet-editor-title">{record ? 'ویرایش مرکز' : 'مرکز جدید'}</h2></div><button type="button" className="admin-icon-button" onClick={close} disabled={saving} aria-label="بستن فرم مرکز فروش"><AdminIcon name="close" /></button></header>
       <fieldset className="outlet-editor__body" disabled={saving}>
@@ -117,7 +121,6 @@ function SalesOutlets() {
     && (status === 'all' || item.isActive === (status === 'active'))
     && normalizeQuery([item.name, item.city, item.address, item.phone].join(' ')).includes(normalizeQuery(query)));
   const selected = visible.find(item => item._id === selectedId);
-  const active = items.filter(item => item.isActive);
   const names = new Map(catalog.items.map(item => [item.slug, item.label]));
   const markers = visible.map(item => ({ ...item, id: item._id }));
   const hasFilter = query || kind || product || status !== 'active';
@@ -130,11 +133,22 @@ function SalesOutlets() {
   }
 
   return <div className="admin-section-stack sales-outlets">
-    <div className="outlet-overview">{canEdit && <button ref={addButton} className="admin-button admin-button--primary" type="button" onClick={event => { returnFocus.current = event.currentTarget; setNotice(''); setEditor({ record: null }); }} disabled={catalog.loading || !!catalog.error}><AdminIcon name="plus" size={18} />مرکز جدید</button>}</div>
     {notice && <p className="admin-alert" role="status">{notice}</p>}
-    {items.some(item => item.isSample) && <p className="outlet-sample-note"><span>نمونهٔ آزمایشی</span>نقاط دارای این برچسب، فروشگاه واقعی یا محل عرضهٔ تأییدشده نیستند.</p>}
     {catalog.error && <div className="admin-alert admin-alert--error" role="alert">فهرست محصولات دریافت نشد. <button type="button" onClick={catalog.refresh}>تلاش دوباره</button></div>}
-    <div className="outlet-filters"><AdminSearch value={query} onChange={setQuery} label="جست‌وجوی مرکز فروش" placeholder="نام، آدرس یا شماره تماس" /><label className="admin-field"><span className="sr-only">محصول</span><select className="admin-input" value={product} onChange={e => { setProduct(e.target.value); setSelectedId(''); }}><option value="">همهٔ محصولات</option>{catalog.items.map(item => <option key={item.slug} value={item.slug}>{item.label}</option>)}</select></label><label className="admin-field"><span className="sr-only">نوع مرکز</span><select className="admin-input" value={kind} onChange={e => setKind(e.target.value)}><option value="">همهٔ مراکز</option><option value="store">فروشگاه‌ها</option><option value="distributor">مراکز پخش</option></select></label><label className="admin-field"><span className="sr-only">وضعیت مرکز</span><select className="admin-input" value={status} onChange={e => setStatus(e.target.value)}><option value="active">فعال</option><option value="all">همهٔ وضعیت‌ها</option><option value="inactive">غیرفعال</option></select></label></div>
+    <div className="outlet-filters">
+      <div className="admin-filter-toolbar">
+        <AdminSearch value={query} onChange={setQuery} label="جست‌وجوی مرکز فروش" placeholder="نام، آدرس یا شماره تماس" />
+        <label className="admin-field"><span className="sr-only">محصول</span><select className="admin-input" value={product} onChange={e => { setProduct(e.target.value); setSelectedId(''); }}><option value="">همهٔ محصولات</option>{catalog.items.map(item => <option key={item.slug} value={item.slug}>{item.label}</option>)}</select></label>
+      </div>
+      {canEdit && <AdminCreateButton ref={addButton} label="مرکز جدید" disabled={catalog.loading || !!catalog.error} onClick={event => {
+        returnFocus.current = event.currentTarget; setNotice(''); setEditor({ record: null });
+      }} />}
+      <div className="admin-tag-strip">
+        <AdminFilterGroup label="نوع مرکز" options={outletKinds} value={kind} onChange={setKind} />
+        <AdminFilterGroup label="وضعیت مرکز" options={outletStatuses} value={status} onChange={setStatus} />
+      </div>
+    </div>
+    {items.some(item => item.isSample) && <p className="outlet-sample-note"><span>نمونهٔ آزمایشی</span>نقاط نمونه، محل عرضهٔ تأییدشده نیستند.</p>}
     <CollectionState loading={loading} error={error} onRetry={refresh} />
     {!loading && !error && <div className="outlet-layout">
       <section className="outlet-list admin-panel" aria-label="فهرست مراکز فروش"><div className="outlet-list__head"><h2>مراکز {product ? `عرضهٔ ${names.get(product) ?? ''}` : 'فروش و پخش'}</h2><span role="status">{faCount(visible.length)} مرکز</span></div>
@@ -150,5 +164,5 @@ function SalesOutlets() {
 }
 
 export default function SalesOutletsPage() {
-  return <AppShell title="مراکز فروش" description="فروشگاه‌ها، مراکز پخش و محصولات قابل عرضه در هر نقطه."><SalesOutlets /></AppShell>;
+  return <AppShell title="مراکز فروش"><SalesOutlets /></AppShell>;
 }

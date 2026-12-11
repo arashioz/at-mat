@@ -14,9 +14,10 @@ import { ArticlesModule } from '../articles/articles.module';
 import { RecipesModule } from '../recipes/recipes.module';
 import { StorageModule } from '../storage/storage.module';
 import { BrandBookModule } from '../brand-book/brand-book.module';
+import { CampaignsModule } from '../campaigns/campaigns.module';
 import { AdminAssistantConversation, AdminAssistantConversationSchema } from './assistant.schema';
 import { AdminAssistantController } from './assistant.controller';
 import { AdminAssistantService } from './assistant.service';
 import { AssistantToolsService } from './assistant-tools.service';
-@Module({ imports: [UsersModule, FeaturesModule, InsightsModule, KitchenModule, ProductsModule, SiteUsersModule, CommentsModule, SalesOutletsModule, CustomersModule, CollaborationModule, ArticlesModule, RecipesModule, StorageModule, BrandBookModule, MongooseModule.forFeature([{ name: AdminAssistantConversation.name, schema: AdminAssistantConversationSchema }])], controllers: [AdminAssistantController], providers: [AdminAssistantService, AssistantToolsService] })
+@Module({ imports: [UsersModule, FeaturesModule, InsightsModule, KitchenModule, ProductsModule, SiteUsersModule, CommentsModule, SalesOutletsModule, CustomersModule, CollaborationModule, ArticlesModule, RecipesModule, StorageModule, BrandBookModule, CampaignsModule, MongooseModule.forFeature([{ name: AdminAssistantConversation.name, schema: AdminAssistantConversationSchema }])], controllers: [AdminAssistantController], providers: [AdminAssistantService, AssistantToolsService] })
 export class AdminAssistantModule {}

@@ -1,8 +1,8 @@
-.community-filters { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; margin-block-end: 1.2rem; }
+.community-filters { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-block-end: .75rem; }
 .community-filters .admin-search { flex: 1 1 16rem; max-inline-size: none; }
 .community-filters .admin-field { flex: 1 1 10rem; }
 .community-member-list, .community-activity-list { display: grid; gap: .5rem; align-content: start; min-inline-size: 0; }
-.community-member-card { display: flex; align-items: center; gap: .8rem; padding: .9rem; border: 1px solid var(--admin-line); border-radius: .65rem; }
+.community-member-card { display: flex; align-items: center; gap: .65rem; padding: .55rem .7rem; border: 1px solid var(--admin-line); border-radius: .6rem; }
 .community-member-card:hover { background: #f2f7f4; border-color: #bacfc1; }
 .community-member-card > div { flex: 1; display: grid; gap: .2rem; min-inline-size: 0; }
 .community-member-card strong { font-size: .92rem; }
@@ -17,11 +17,8 @@
 .community-pager > span { color: var(--admin-muted); font-size: .78rem; }
 .community-back { font-size: .8rem; color: #176446; inline-size: fit-content; }
 .community-member-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
-.community-member-heading h2 { font-size: 1.5rem; font-weight: 750; }
+.community-member-heading h2 { font-size: var(--admin-title-size); font-weight: 700; }
 .community-member-heading p { color: var(--admin-muted); font-size: .85rem; }
-.community-tabs { display: flex; overflow-x: auto; gap: .35rem; padding: .4rem; border-radius: .75rem; background: #eaf0ec; margin-block: .5rem 0; scrollbar-width: thin; }
-.community-tabs button { flex: none; padding: .65rem .85rem; min-block-size: 44px; font-size: .78rem; border-radius: .5rem; color: var(--admin-muted); cursor: pointer; }
-.community-tabs button[aria-pressed='true'] { background: #fff; color: #126344; font-weight: 700; }
 .community-profile-form { border: 0; padding: 0; margin: 0; }
 .community-check { display: flex; align-items: center; gap: .5rem; min-block-size: 44px; font-size: .85rem; }
 .community-check input { inline-size: 18px; block-size: 18px; accent-color: #176446; }
@@ -50,7 +47,7 @@
 .community-favorite { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .8rem; padding: 1rem; border: 1px solid var(--admin-line); border-radius: .6rem; font-size: .85rem; }
 .community-favorite a { color: #176446; font-size: .75rem; }
 .community-comments-list { display: grid; gap: .9rem; }
-.community-comment { border: 1px solid var(--admin-line); border-radius: .9rem; background: #fff; padding: clamp(1rem, 3vw, 1.5rem); }
+.community-comment { border: 1px solid var(--admin-line); border-radius: var(--admin-radius); background: var(--admin-surface); padding: var(--admin-space); }
 .community-comment > header { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: .8rem; }
 .community-comment > header > div { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
 .community-comment > header > div > strong { font-size: .9rem; }

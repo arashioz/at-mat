@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AppShell, useAdminWorkspace } from '../../components/AppShell';
 import { AdminSearch, normalizeQuery } from '../../components/AdminForms';
 import { AdminIcon } from '../../components/AdminIcon';
+import { AdminCreateButton } from '../../components/AdminCreate';
 import { RecipeEditor, RecipeStatus } from '../../components/recipes/RecipeEditor';
 import { apiFetch } from '../../lib/api';
 import { RECIPE_FLAVORS, recipeSummary, unsavedRecipeWork, type RecipeDetail, type RecipeSummary, type RecipeWork } from '../../lib/recipes';
@@ -130,11 +131,9 @@ function RecipeLibrary() {
       <header className="recipe-library__head">
         <div>
           <h2 id="recipe-library-title">کتابخانهٔ رسپی‌ها</h2>
-          <p className="recipe-muted">رسپی‌های آشپزخانهٔ ات‌مت را جست‌وجو و ویرایش کنید.</p>
         </div>
-        <button
-          type="button"
-          className="admin-button admin-button--primary"
+        <AdminCreateButton
+          label="رسپی تازه"
           data-recipe-open=""
           disabled={Boolean(opening) || recipes === null}
           onClick={() => {
@@ -143,9 +142,7 @@ function RecipeLibrary() {
             lastOpened.current = '';
             setEditor({ record: null });
           }}
-        >
-          <AdminIcon name="plus" size={17} /> رسپی تازه
-        </button>
+        />
       </header>
       {recovery && (
         <div className="admin-alert recipe-library__error">
@@ -173,15 +170,15 @@ function RecipeLibrary() {
         <div className="recipe-library__search">
           <AdminSearch label="جست‌وجوی رسپی" value={search} onChange={setSearch} placeholder="نام رسپی، دسته، طعم یا شناسهٔ آدرس" />
         </div>
-        <div className="recipe-library__filters" role="group" aria-label="فیلتر وضعیت انتشار">
+        <div className="admin-tag-strip" role="group" aria-label="فیلتر وضعیت انتشار">
           {FILTERS.map(item => (
-            <button key={item.id} className="at-pill" type="button" aria-pressed={filter === item.id} onClick={() => setFilter(item.id)}>
-              {item.label} <span>{counts[item.id].toLocaleString('fa-IR')}</span>
+            <button key={item.id} className="admin-tag" type="button" aria-pressed={filter === item.id} onClick={() => setFilter(item.id)}>
+              {item.label} <span className="admin-tag__count">{counts[item.id].toLocaleString('fa-IR')}</span>
             </button>
           ))}
         </div>
         {opening && <p className="recipe-muted" role="status">در حال باز کردن رسپی…</p>}
-        <p className="recipe-library__count" aria-live="polite">{visible.length.toLocaleString('fa-IR')} رسپی</p>
+        <p className={query ? 'recipe-library__count' : 'sr-only'} aria-live="polite">{visible.length.toLocaleString('fa-IR')} رسپی</p>
         {visible.length > 0 ? (
           <ul className="recipe-library__list">
             {visible.map(item => {

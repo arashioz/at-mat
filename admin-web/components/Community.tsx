@@ -17,5 +17,12 @@ export function CommunityPager({ page, total, pageSize, onPage, disabled }: { pa
   return total > pageSize ? <nav className="community-pager" aria-label="صفحه‌بندی"><button className="admin-button admin-button--secondary" disabled={disabled || page <= 1} onClick={() => onPage(page - 1)}>قبلی</button><span>{faCount(page)} از {faCount(Math.ceil(total / pageSize))}</span><button className="admin-button admin-button--secondary" disabled={disabled || page * pageSize >= total} onClick={() => onPage(page + 1)}>بعدی</button></nav> : null;
 }
 export function AdminPersonalRecipe({ recipe }: { recipe: KitchenRecipe }) {
-  return <details className="community-personal-recipe"><summary>{recipe.title}<small>{faCount(recipe.servings)} نفر · {recipe.duration}</small></summary><div><h4>مواد لازم</h4><ul>{recipe.ingredients.map((item, i) => <li key={i}>{item}</li>)}</ul><h4>آماده‌سازی</h4><p>{recipe.preparation}</p><h4>طرز تهیه</h4><ol>{recipe.steps.map((step, i) => <li key={i}><strong>{step.title}</strong><p>{step.text}</p></li>)}</ol>{recipe.tip && <p>{recipe.tip}</p>}</div></details>;
+  return <details className="community-personal-recipe">
+    <summary>{recipe.title}<small>{faCount(recipe.servings)} نفر{recipe.duration && ` · ${recipe.duration}`}</small></summary>
+    <div><h4>مواد لازم</h4><ul>{recipe.ingredients.map((item, i) => <li key={i}>{item}</li>)}</ul>
+      {recipe.preparation && <><h4>آماده‌سازی</h4><p>{recipe.preparation}</p></>}
+      <h4>طرز تهیه</h4><ol>{recipe.steps.map((step, i) => <li key={i}><strong>{step.title}</strong><p>{step.text}</p></li>)}</ol>
+      {recipe.tip && <p>{recipe.tip}</p>}
+    </div>
+  </details>;
 }

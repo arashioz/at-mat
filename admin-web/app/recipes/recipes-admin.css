@@ -2,7 +2,7 @@
 .recipe-editor,
 .recipe-fields__stack {
   display: grid;
-  gap: 1.25rem;
+  gap: var(--admin-space);
   min-inline-size: 0;
 }
 
@@ -16,13 +16,13 @@
   gap: .85rem;
 }
 
-.recipe-library__head h2,
-.recipe-editor__header h2 {
-  font-size: clamp(1.2rem, 2.4vw, 1.55rem);
-  font-weight: 800;
+.recipe-library__head h2, .recipe-editor__header h2 {
+  font-size: var(--admin-heading-size);
+  font-weight: 700;
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
+.recipe-editor__header h2 { font-size: var(--admin-title-size); }
 
 .recipe-muted,
 .recipe-editor__section-heading p {
@@ -33,36 +33,6 @@
 
 .recipe-library__search {
   max-inline-size: 36rem;
-}
-
-.recipe-library__filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .35rem;
-}
-
-.recipe-library__filters button {
-  border: 1px solid transparent;
-  padding: .45rem .85rem;
-  font-size: .83rem;
-  font-weight: 500;
-  transition: background .2s, color .2s;
-}
-
-.recipe-library__filters button:hover:not(:disabled) {
-  background: var(--admin-ice, #e9f2f8);
-}
-
-.recipe-library__filters button[aria-pressed='true'],
-.recipe-library__filters button[aria-pressed='true']:hover {
-  background: var(--admin-ink, #041e2d);
-  color: var(--admin-foam, #f4fbfe);
-}
-
-.recipe-library__filters button span {
-  margin-inline-start: .3rem;
-  font-size: .74rem;
-  font-weight: 700;
 }
 
 .recipe-library__count {
@@ -78,10 +48,10 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto auto;
   align-items: center;
-  gap: clamp(.7rem, 1.8vw, 1.35rem);
+  gap: .5rem .75rem;
   inline-size: 100%;
-  min-block-size: 4.25rem;
-  padding: .85rem .5rem;
+  min-block-size: 3.25rem;
+  padding: .5rem .4rem;
   border-block-end: 1px solid var(--admin-line, #0824381a);
   text-align: start;
   transition: background .2s;
@@ -95,8 +65,8 @@
   display: inline-grid;
   flex: none;
   place-items: center;
-  min-inline-size: 2.55rem;
-  block-size: 2.55rem;
+  min-inline-size: 1.95rem;
+  block-size: 1.95rem;
   padding-inline: .4rem;
   border-radius: 999px;
   background: var(--admin-ice, #e9f2f8);
@@ -112,8 +82,8 @@
 }
 
 .recipe-library__label strong {
-  font-size: .98rem;
-  font-weight: 800;
+  font-size: .87rem;
+  font-weight: 700;
   line-height: 1.6;
 }
 

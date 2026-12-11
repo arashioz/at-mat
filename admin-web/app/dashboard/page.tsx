@@ -1,40 +1,113 @@
 'use client';
+
 import Link from 'next/link';
-import { AdminIcon, type IconName } from '../../components/AdminIcon';
-import { AppShell, useAdminWorkspace } from '../../components/AppShell';
+import { AdminIcon } from '../../components/AdminIcon';
+import { useAdminSession, useAdminWorkspace } from '../../components/AdminSession';
+import { AppShell } from '../../components/AppShell';
 import { faCount } from '../../components/AdminForms';
-import { SITE_URL } from '../../lib/media';
-import { ADMIN_ROLES, canOpen, NAV_ITEMS } from '../../lib/navigation';
-import { useInsights, type InsightKey } from '../../lib/insights';
+import { InsightBadges } from '../../components/InsightBadges';
+import { SECTION_PATHS } from '../../components/SectionSummary';
+import { ADMIN_ROLES, activeNavigationItem, canOpen, NAV_ITEMS } from '../../lib/navigation';
+import { useInsights } from '../../lib/insights';
 import './overview.css';
 
-function Overview() {
-  const { token, user, features } = useAdminWorkspace(), result = useInsights(token);
-  const data = result.data, sections = data?.sections ?? [];
-  const permitted = NAV_ITEMS.filter(item => canOpen(item, user.role, features));
-  const find = (key: InsightKey) => sections.find(section => section.key === key);
-  const value = (key: InsightKey, metric: string) => find(key)?.metrics.find(item => item.key === metric)?.value;
-  const cards: { title: string; value: number; href: string; icon: IconName; note: string; attention?: boolean }[] = [];
-  if (find('comments')) cards.push({ title: 'دیدگاه منتظر تأیید', value: value('comments', 'pending')!, href: '/comments', icon: 'chat', note: 'صف بررسی دیدگاه‌ها', attention: !!value('comments', 'pending') });
-  if (find('site-users')) cards.push({ title: 'اعضای سایت', value: value('site-users', 'total')!, href: '/site-users', icon: 'account', note: `${faCount(value('site-users', 'recent')!)} عضو در ۷ روز اخیر` });
-  if (find('articles') && find('recipes')) cards.push({ title: 'محتوای منتشرشده', value: value('articles', 'live')! + value('recipes', 'live')!, href: '/articles', icon: 'book', note: `${faCount(value('articles', 'live')!)} مقاله · ${faCount(value('recipes', 'live')!)} رسپی` });
-  if (find('products')) cards.push({ title: 'محصول در کاتالوگ', value: value('products', 'total')!, href: '/products', icon: 'products', note: `${faCount(value('products', 'active')!)} محصول فعال` });
-  if (cards.length < 4 && find('sales-outlets')) cards.push({ title: 'مراکز فروش', value: value('sales-outlets', 'total')!, href: '/sales-outlets', icon: 'location', note: `${faCount(value('sales-outlets', 'active')!)} مرکز فعال` });
-  if (cards.length < 4 && find('customers')) cards.push({ title: 'مشتریان', value: value('customers', 'total')!, href: '/customers', icon: 'customers', note: `${faCount(value('customers', 'active')!)} مشتری فعال` });
-  const quick = [
-    { href: '/articles', target: '/articles?new=1', title: 'مقالهٔ جدید', note: 'نوشتن و انتشار', icon: 'article' as const },
-    { href: '/recipes', target: '/recipes?new=1', title: 'رسپی جدید', note: 'ثبت دستور پخت', icon: 'recipe' as const },
-    { href: '/products', target: ADMIN_ROLES.includes(user.role) ? '/products?new=1' : '/products', title: ADMIN_ROLES.includes(user.role) ? 'محصول جدید' : 'محصولات', note: 'مدیریت کاتالوگ', icon: 'products' as const },
-    { href: '/sales-outlets', target: '/sales-outlets', title: 'مراکز فروش', note: 'فروشگاه‌ها روی نقشه', icon: 'location' as const },
-  ].filter(action => permitted.some(item => item.href === action.href));
-  return <div className="overview">
-    <div className="overview-welcome"><div><p>سلام، <bdi>{user.fullName}</bdi></p><h2>وضعیت امروز ات‌مت، در یک نگاه.</h2></div><div className="overview-tools"><span>{data ? `به‌روز شده در ${new Date(data.generatedAt).toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' })}` : 'در حال دریافت وضعیت…'}</span><button className="admin-icon-button" type="button" onClick={result.refresh} disabled={result.loading} aria-label="تازه‌کردن پیشخوان"><AdminIcon name="refresh" size={18} /></button><a href={SITE_URL} target="_blank" rel="noreferrer" className="admin-button admin-button--secondary">مشاهدهٔ سایت <AdminIcon name="external" size={15} /></a></div></div>
-    {result.error && <div className="admin-alert admin-alert--error" role="alert">{result.error} <button type="button" onClick={result.refresh}>تلاش دوباره</button></div>}
-    {!!data?.unavailable.length && <p className="admin-alert" role="status">خلاصهٔ بعضی بخش‌ها دریافت نشد. <button type="button" onClick={result.refresh}>تازه‌کردن اطلاعات</button></p>}
-    <section className="overview-metrics" aria-label="شاخص‌های اصلی" aria-busy={result.loading}>{!data && result.loading ? [0, 1, 2, 3].map(index => <div className="overview-metric overview-metric--skeleton" key={index}><span /><strong /><small /></div>) : cards.slice(0, 4).map(card => <Link className="overview-metric" data-attention={card.attention || undefined} href={card.href} key={card.title}><span className="overview-metric__icon"><AdminIcon name={card.icon} size={20} /></span><span>{card.title}</span><strong>{faCount(card.value)}</strong><small>{card.note}</small><AdminIcon name="arrow" size={16} /></Link>)}</section>
-    {sections.some(section => section.samples > 0) && <p className="overview-sample-note"><span className="admin-sample-badge">دادهٔ نمونه</span>بخشی از آمار شامل رکوردهای نمونه است؛ این رکوردها در هر بخش برچسب دارند.</p>}
-    <div className="overview-work-grid"><section className="admin-panel overview-priorities"><div className="overview-section-head"><div><p className="admin-kicker">کارهای پیش رو</p><h2>نیاز به رسیدگی</h2></div>{!!data?.priorities.length && <span className="admin-chip">{faCount(data.priorities.length)} مورد</span>}</div>{data?.priorities.length ? <div>{data.priorities.map(item => <Link className="overview-priority" href={item.href} data-tone={item.tone} key={item.key}><span className="overview-priority__count">{faCount(item.count)}</span><div><strong>{item.title}</strong><p>{item.description}</p></div><AdminIcon name="arrow" size={18} /></Link>)}</div> : <div className="overview-caught-up"><AdminIcon name="check" size={22} /><h3>{result.loading ? 'در حال بررسی کارها…' : 'صف رسیدگی خالی است.'}</h3><p>کارهای تازه و موارد نیازمند تکمیل، اینجا نمایش داده می‌شوند.</p></div>}</section><section className="admin-panel overview-quick"><div className="overview-section-head"><div><p className="admin-kicker">دسترسی سریع</p><h2>شروع کار</h2></div></div><div>{quick.length ? quick.map(action => <Link key={action.href} href={action.target}><AdminIcon name={action.icon} size={22} /><strong>{action.title}</strong><span>{action.note}</span></Link>) : <Link href="/account"><AdminIcon name="account" size={22} /><strong>حساب کاربری</strong><span>مشخصات و تنظیمات حساب</span></Link>}</div></section></div>
-    <div className="overview-lower"><section><div className="overview-section-head"><div><h2>وضعیت بخش‌ها</h2><p>خلاصهٔ اطلاعات و دسترسی مستقیم به هر بخش.</p></div></div><div className="overview-sections">{sections.map(section => { const item = NAV_ITEMS.find(nav => nav.href === section.href); return <Link className="overview-section" href={section.href} key={section.key}><header><span><AdminIcon name={item?.icon ?? 'home'} size={19} />{section.title}</span><strong>{faCount(section.metrics[0]?.value ?? 0)}</strong></header><dl>{section.metrics.slice(1).map(metric => <div key={metric.key}><dt>{metric.label}</dt><dd data-tone={metric.tone}>{faCount(metric.value)}{metric.suffix && ` ${metric.suffix}`}</dd></div>)}</dl>{section.samples > 0 && <span className="admin-sample-badge">شامل {faCount(section.samples)} رکورد نمونه</span>}<span className="overview-section__link">مدیریت بخش <AdminIcon name="arrow" size={15} /></span></Link>; })}</div></section><aside className="overview-side"><section className="admin-panel overview-recent"><div className="overview-section-head"><h2>فعالیت‌های اخیر</h2></div>{data?.recent.length ? <ol>{data.recent.map(item => <li key={item.id}><span className="overview-recent__icon"><AdminIcon name={item.id.startsWith('member-') ? 'account' : 'chat'} size={16} /></span><div><Link href={item.href}>{item.title}</Link><p>{item.description}</p><small>{new Date(item.at).toLocaleDateString('fa-IR')}{item.isSample && <span className="admin-sample-badge">نمونه</span>}</small></div></li>)}</ol> : <p className="overview-empty">فعالیت تازه‌ای ثبت نشده است.</p>}</section>{permitted.some(item => item.href === '/digital') && <section className="overview-digital"><span className="overview-digital__icon"><AdminIcon name="chart" size={24} /></span><span className="admin-chip">مرحلهٔ بعد</span><h2>داشبورد دیجیتال</h2><p>فضای آیندهٔ پایش عملکرد و حضور دیجیتال برند.</p><div><span>SEO</span><span>GEO</span><span>Social</span><span>Share of Voice</span></div><Link href="/digital">مشاهدهٔ بخش‌ها <AdminIcon name="arrow" size={16} /></Link></section>}</aside></div>
+const createActions = [
+  { href: '/campaigns/new', label: 'کمپین جدید' },
+  { href: '/articles?new=1', label: 'مقالهٔ جدید' },
+  { href: '/recipes?new=1', label: 'رسپی جدید' },
+  { href: '/products?new=1', label: 'محصول جدید' },
+];
+const workspacePaths = ['/assistant', '/brand-book', '/studio', '/digital'];
+
+function DashboardWorkspace() {
+  const { token, user, features } = useAdminWorkspace();
+  const { data, loading, error, refresh } = useInsights(token);
+  const sections = new Map(data?.sections.map(section => [section.href, section]));
+  const visible = NAV_ITEMS.filter(item => canOpen(item, user.role, features));
+  const shortcuts = visible.filter(item => workspacePaths.includes(item.href));
+  const modules = visible.filter(item => SECTION_PATHS[item.href] || item.href === '/campaigns');
+  const actions = ADMIN_ROLES.includes(user.role) ? createActions.filter(({ href }) => {
+    const item = activeNavigationItem(href.split('?')[0]);
+    return item && canOpen(item, user.role, features);
+  }) : [];
+
+  const toolbar = <div className="overview-tools">
+    {data && <time dateTime={data.generatedAt}>به‌روزرسانی {new Date(data.generatedAt).toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' })}</time>}
+    <button className="admin-icon-button" type="button" onClick={refresh} disabled={loading} aria-label="تازه‌کردن پیشخوان" title="تازه‌کردن پیشخوان">
+      <AdminIcon name="refresh" size={17} />
+    </button>
+    {actions.length > 0 && <details className="overview-create" onBlur={event => {
+      if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
+    }} onKeyDown={event => {
+      if (event.key !== 'Escape' || !event.currentTarget.open) return;
+      event.currentTarget.open = false;
+      event.currentTarget.querySelector('summary')?.focus();
+    }}>
+      <summary className="admin-create" aria-label="ایجاد جدید" title="ایجاد جدید"><AdminIcon name="plus" size={21} /></summary>
+      <ul>{actions.map(action => <li key={action.href}><Link href={action.href}>{action.label}</Link></li>)}</ul>
+    </details>}
   </div>;
+
+  return <AppShell title="پیشخوان" actions={toolbar}>
+    <div className="overview" aria-busy={loading}>
+      {shortcuts.length > 0 && <nav className="admin-tag-strip" aria-label="میان‌برهای پیشخوان">
+        {shortcuts.map(item => <Link className="admin-tag" href={item.href} key={item.href}>
+          <AdminIcon name={item.icon} size={15} />{item.label}
+        </Link>)}
+      </nav>}
+
+      {error && <p className="admin-alert admin-alert--error" role="alert">{error}</p>}
+      {!!data?.unavailable.length && <p className="admin-alert" role="status">آمار بعضی بخش‌ها در دسترس نیست.</p>}
+
+      {modules.length > 0 && <section className="overview-status admin-panel" aria-labelledby="overview-sections-title">
+        <h2 className="overview-section-title" id="overview-sections-title">وضعیت بخش‌ها</h2>
+        <ul className="overview-sections" role="list">
+          {modules.map(item => {
+            const section = sections.get(item.href);
+            const unavailable = data?.unavailable.some(key => item.href === `/${key}`);
+            return <li key={item.href}>
+              <Link className="overview-section" href={item.href}>
+                <span className="overview-section__icon"><AdminIcon name={item.icon} size={17} /></span>
+                <div className="overview-section__content">
+                  <div className="overview-section__heading">
+                    <strong>{item.label}</strong>
+                    {section && section.samples > 0 && <span className="admin-sample-badge">{faCount(section.samples)} نمونه</span>}
+                  </div>
+                  {section ? <InsightBadges metrics={section.metrics} limitOnMobile /> : unavailable ? <small>آمار در دسترس نیست</small> : null}
+                </div>
+                <AdminIcon name="arrow" size={15} />
+              </Link>
+            </li>;
+          })}
+        </ul>
+      </section>}
+
+      <div className="overview-work-grid">
+        <section className="admin-panel overview-priorities" aria-labelledby="overview-priorities-title">
+          <h2 className="overview-section-title" id="overview-priorities-title">نیاز به رسیدگی</h2>
+          {data?.priorities.length ? <ul role="list">{data.priorities.map(item => <li key={item.key}>
+            <Link className="overview-priority" href={item.href} data-tone={item.tone}>
+              <span className="overview-priority__count">{faCount(item.count)}</span>
+              <div><strong>{item.title}</strong><p>{item.description}</p></div>
+              <AdminIcon name="arrow" size={15} />
+            </Link>
+          </li>)}</ul> : <p className="overview-empty">{loading ? 'در حال دریافت فهرست…' : error ? 'فهرست دریافت نشد.' : 'صف رسیدگی خالی است.'}</p>}
+        </section>
+        <section className="admin-panel overview-recent" aria-labelledby="overview-recent-title">
+          <h2 className="overview-section-title" id="overview-recent-title">فعالیت‌های اخیر</h2>
+          {data?.recent.length ? <ol role="list">{data.recent.map(item => <li key={item.id}>
+            <Link href={item.href}>
+              <div><strong>{item.title}</strong><p>{item.description}</p></div>
+              <small><time dateTime={item.at}>{new Date(item.at).toLocaleDateString('fa-IR')}</time>{item.isSample && <span className="admin-sample-badge">نمونه</span>}</small>
+            </Link>
+          </li>)}</ol> : <p className="overview-empty">{loading ? 'در حال دریافت فعالیت‌ها…' : error ? 'فعالیت‌ها دریافت نشدند.' : 'فعالیت تازه‌ای ثبت نشده است.'}</p>}
+        </section>
+      </div>
+    </div>
+  </AppShell>;
 }
-export default function DashboardPage() { return <AppShell title="نمای کلی"><Overview /></AppShell>; }
+
+export default function DashboardPage() {
+  const { session } = useAdminSession();
+  return session ? <DashboardWorkspace /> : <AppShell title="پیشخوان">{null}</AppShell>;
+}

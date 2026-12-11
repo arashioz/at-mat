@@ -15,7 +15,10 @@ test('assistant tools respect role and feature permissions', () => {
   assert.ok(!ids('marketer').includes('comments'));
   assert.ok(!ids('admin', { 'erp.products': false }).includes('products'));
   assert.ok(ids('super_admin', { 'erp.products': false }).includes('products'));
-  assert.equal(ids('admin').length, 10);
+  assert.ok(ids('admin').includes('campaigns'));
+  assert.ok(ids('super_admin').includes('campaigns'));
+  assert.ok(!ids('marketer').includes('campaigns'));
+  assert.deepEqual(planAssistantSources('وضعیت کمپین‌ها', 'all'), ['campaigns']);
   assert.deepEqual(planAssistantSources('وضعیت محصولات و دیدگاه‌ها', 'all'), ['products', 'comments']);
   assert.deepEqual(planAssistantSources('وضعیت محصولات', 'members'), ['members']);
 });
