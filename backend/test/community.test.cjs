@@ -27,7 +27,7 @@ test('members cannot change account status, role or private admin notes through 
   for (const extra of [{ guest: false }, { isActive: true }, { adminNote: 'note' }, { role: 'admin' }, { email: 'other@example.invalid' }]) assert.ok((await validate(plainToInstance(KitchenProfileDto, { ...profile, ...extra }), options)).length);
 });
 test('a public comment cannot approve itself, set ownership or accept invalid text', async () => {
-  const comment = { requestId: '707d7b39-0e3b-48c1-8e04-96ff3cd91c73', name: 'آزمایش', message: 'دیدگاه آزمایشی', captchaToken: 'x'.repeat(25), captchaAnswer: 'ABCDE' };
+  const comment = { requestId: '707d7b39-0e3b-48c1-8e04-96ff3cd91c73', message: 'دیدگاه آزمایشی', captchaToken: 'x'.repeat(25), captchaAnswer: 'ABCDE' };
   assert.equal((await validate(plainToInstance(CreateCommentDto, comment), options)).length, 0);
   for (const extra of [{ status: 'approved' }, { memberId: '000000000000000000000000' }, { moderationNote: 'note' }, { message: '<' }, { message: 'x'.repeat(801) }, { email: null }]) assert.ok((await validate(plainToInstance(CreateCommentDto, { ...comment, ...extra }), options)).length);
 });

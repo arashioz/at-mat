@@ -82,16 +82,21 @@ if (env.COMMUNITY_QA_CLEAN === '1') {
       const requestId = randomUUID(); fixture.requestIds.push(requestId);
       const message = `دیدگاه آزمایشی صف تأیید ${fixture.tag} ${index}`;
       const query = new URLSearchParams(target);
-      const client = index === 0 ? a : { cookie: '' };
-      const post = await request(`${site}/api/comments?${query}`, { method: 'POST', status: 201, headers: { Origin: site, ...(client.cookie && { Cookie: client.cookie }) }, body: { requestId, name: 'نام مهمان آزمایشی', email: 'qa@example.invalid', message, ...captcha() } });
+      const postUrl = `${site}/api/comments?${query}`;
+      const body = () => ({ requestId, message, ...captcha() });
+      for (const cookie of ['', b.cookie]) {
+        await request(postUrl, { method: 'POST', status: 401, headers: { Origin: site, ...(cookie && { Cookie: cookie }) }, body: body() });
+      }
+      const memberHeaders = { Origin: site, Cookie: a.cookie };
+      const post = await request(postUrl, { method: 'POST', status: 201, headers: memberHeaders, body: body() });
       assert.equal(post.data.accepted, true);
-      if (index === 0) await request(`${site}/api/comments?${query}`, { method: 'POST', status: 201, headers: { Origin: site, Cookie: client.cookie }, body: { requestId, name: 'نام مهمان آزمایشی', email: 'qa@example.invalid', message, ...captcha() } });
+      if (index === 0) await request(postUrl, { method: 'POST', status: 201, headers: memberHeaders, body: body() });
       assert.ok(!(await request(`${site}/api/comments?${query}`)).data.items.some(item => item.message === message));
       const pending = await admin(`/comments?status=pending&q=${fixture.tag}`), row = pending.items.find(item => item.message === message);
       assert.ok(row); assert.equal(row.status, 'pending');
       assert.equal(pending.items.filter(item => item.message === message).length, 1);
-      if (index === 0) { assert.equal(row.memberId, fixture.userId); assert.equal(row.name, account.name); }
-      else assert.equal(row.memberId, undefined);
+      assert.equal(row.memberId, fixture.userId); assert.equal(row.name, account.name);
+      assert.equal(row.email, '');
       await admin(`/comments/${row.id}`, 'PATCH', { status: 'approved', note: 'یادداشت خصوصی آزمایشی', revision: row.revision });
       await admin(`/comments/${row.id}`, 'PATCH', { status: 'rejected', note: '', revision: row.revision }, 409);
       const publicRow = (await request(`${site}/api/comments?${query}`)).data.items.find(item => item.id === row.id);
@@ -101,7 +106,17 @@ if (env.COMMUNITY_QA_CLEAN === '1') {
       await admin(`/comments/${row.id}`, 'PATCH', { status: 'pending', note: '', revision: row.revision + 2 });
     }
     const legacyId = randomUUID(); fixture.requestIds.push(legacyId);
-    await request(`${api}/public/recipes/${fixture.recipeSlug}/comments`, { method: 'POST', status: 201, body: { requestId: legacyId, name: 'آزمایش سازگاری', message: `دیدگاه آزمایشی مسیر قبلی ${fixture.tag}`, ...captcha() } });
+    const legacyApi = `${api}/public/recipes/${fixture.recipeSlug}/comments`;
+    const legacyWeb = `${site}/api/recipes/${fixture.recipeSlug}/comments`;
+    const legacyMessage = `دیدگاه آزمایشی مسیر قبلی ${fixture.tag}`;
+    const legacyBody = () => ({ requestId: legacyId, name: 'نام ارسالی قدیمی', email: 'legacy@example.invalid', message: legacyMessage, ...captcha() });
+    await request(legacyApi, { method: 'POST', status: 401, body: legacyBody() });
+    await request(legacyApi, { method: 'POST', status: 401, headers: { Authorization: `Bearer ${b.cookie.split('=')[1]}` }, body: legacyBody() });
+    await request(legacyApi, { method: 'POST', status: 201, headers: { Authorization: `Bearer ${a.cookie.split('=')[1]}` }, body: legacyBody() });
+    await request(legacyWeb, { method: 'POST', status: 401, headers: { Origin: site }, body: legacyBody() });
+    await request(legacyWeb, { method: 'POST', status: 201, headers: { Origin: site, Cookie: a.cookie }, body: legacyBody() });
+    const legacyRow = (await admin(`/comments?status=pending&q=${fixture.tag}`)).items.find(item => item.message === legacyMessage);
+    assert.equal(legacyRow.name, account.name); assert.equal(legacyRow.memberId, fixture.userId); assert.equal(legacyRow.email, '');
     assert.ok(!(await request(`${api}/public/recipes/${fixture.recipeSlug}/comments`)).data.items.some(item => item.message.includes(fixture.tag)));
     const csrf = await fetch(`${site}/api/comments?kind=flavor&slug=smoked`, { method: 'POST', headers: { Origin: 'https://foreign.example', 'Content-Type': 'application/json' }, body: '{}' }); assert.equal(csrf.status, 403); checks++;
     await admin('/site-users?q=%5B&kind=all');
@@ -110,13 +125,14 @@ if (env.COMMUNITY_QA_CLEAN === '1') {
     await admin(`/site-users/${id}`, 'PUT', { ...editable, isActive: false, adminNote: 'فقط در مدیریت' });
     assert.equal((await consumer(a, 'session')).user, null);
     await consumer(a, `conversations/${conversationId}`, 'GET', undefined, 401);
+    await request(`${site}/api/comments?kind=flavor&slug=smoked`, { method: 'POST', status: 401, headers: { Origin: site, Cookie: a.cookie }, body: { requestId: randomUUID(), message: 'آزمایش حساب غیرفعال', ...captcha() } });
     await consumer(a, 'login', 'POST', { email: account.email, password: account.password, ...captcha() }, 401);
     await admin(`/site-users/${id}`, 'PUT', { ...editable, isActive: true, adminNote: 'فقط در مدیریت' });
     await consumer(a, 'login', 'POST', { email: account.email, password: account.password, ...captcha() }, 201);
     const session = await consumer(a, 'session'); assert.equal(session.user.adminNote, undefined); assert.equal(session.user.passwordHash, undefined);
     await consumer(a, `favorites/${fixture.recipeSlug}`, 'DELETE'); assert.equal((await consumer(a, 'favorites')).total, 0);
     await consumer(a, `favorites/${fixture.recipeSlug}`, 'PUT');
-    assert.equal((await admin(`/comments?status=all&memberId=${fixture.userId}`)).total, 1);
+    assert.equal((await admin(`/comments?status=all&memberId=${fixture.userId}`)).total, targets.length + 1);
     console.log(JSON.stringify({ checks, memberOwnership: true, profile: true, favorites: true, moderation: true, privateFields: true, legacyRoute: true, csrf: true }));
     if (env.COMMUNITY_QA_KEEP === '1') { await writeFile(fixturePath, JSON.stringify(fixture, null, 2)); preserved = true; }
   } finally {

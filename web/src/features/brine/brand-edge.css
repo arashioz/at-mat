@@ -7,3 +7,11 @@
 
 /* Section colours must win regardless of the order route CSS is loaded. */
 :where(.b-brand-edge) { color: var(--brine-ice); }
+
+.section-edge {
+  z-index: 1;
+  inset-block-start: -39px;
+  inset-inline: 0;
+  inline-size: 100%;
+  color: var(--section-surface);
+}

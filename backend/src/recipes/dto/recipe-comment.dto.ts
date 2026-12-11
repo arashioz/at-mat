@@ -9,10 +9,12 @@ export class CreateRecipeCommentDto extends CaptchaFieldsDto {
   @IsUUID('4')
   requestId: string;
 
+  // Older clients may send a display name. Authenticated profile data is authoritative.
+  @IsOptional()
   @Transform(trim)
   @IsString()
   @Length(limits.nameMin, limits.nameMax, { message: 'نام نمایشی را بین ۲ تا ۶۰ نویسه وارد کنید.' })
-  name: string;
+  name?: string;
 
   @Transform(trim)
   @IsString()

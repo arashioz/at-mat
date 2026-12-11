@@ -19,9 +19,35 @@ test('personalization respects exclusions, equipment and conversational servings
   const follow = planFromCatalog(catalog, [message('بدون لبنیات برای ۴ نفر'), message(first.text, first)], 'لیست خرید این رسپی را بده');
   assert.equal(follow.recipe.sourceSlug, first.recipe.sourceSlug);
   assert.equal(follow.recipe.servings, 4);
-  assert.match(follow.text, /فهرست کامل/);
+  assert.equal(follow.recipeView, 'ingredients');
+  assert.match(follow.text, /۴ نفر.*تیک بزن/);
   const third = planFromCatalog(catalog, [message('برای ۴ نفر'), message(first.text, first)], 'برای دو نفر تنظیمش کن');
   assert.equal(third.recipe.servings, 2);
+  assert.match(third.text, /همون .* رو برای ۲ نفر تنظیم کردم/);
+});
+test('recipe replies give a useful conversational note outside the card', () => {
+  const kuku = planFromCatalog(catalog, [], 'با تن و سیب‌زمینی چی بپزم؟');
+  assert.equal(kuku.recipe.sourceSlug, 'tuna-potato-kuku');
+  assert.match(kuku.text, /رو امتحان کن\.\n.+کوکو رو بعد از شکل‌گرفتن پوسته برگردان تا وا نرود/);
+  const beans = catalog.find(recipe => recipe.slug === 'white-bean-tuna-salad');
+  const salad = planFromCatalog([beans], [], 'سالاد تن بدون نان');
+  assert.equal(salad.recipe.sourceSlug, beans.slug);
+  assert.match(salad.text, /با قاشق پهن مخلوط کن/);
+  assert.doesNotMatch(salad.text, /نان سنگک/);
+});
+test('opens the requested recipe panel and answers product photo requests directly', () => {
+  const steps = planFromCatalog(catalog, [], 'قدم‌های پخت پاستای تن');
+  assert.equal(steps.recipeView, 'steps');
+  assert.match(steps.recipe.title, /پاستا/);
+  const photo = planFromCatalog(catalog, [], 'عکس قوطی دودی');
+  assert.equal(photo.recipe, null);
+  assert.equal(photo.productFlavor, 'smoked');
+  assert.equal(photo.links[0].href, '/flavors/smoked');
+  const known = planFromCatalog(catalog, [message(steps.text, steps)], 'عکس قوطی را نشان بده');
+  assert.equal(known.productFlavor, steps.recipe.flavor);
+  const unknown = planFromCatalog(catalog, [], 'عکس قوطی');
+  assert.equal(unknown.productFlavor, undefined);
+  assert.ok(unknown.suggestions.length > 0);
 });
 test('honors the requested flavor and dish, and reads Persian serving counts', () => {
   const sunflower = planFromCatalog(catalog, [], 'برای ۴ نفر یک رسپی سریع با تن آفتابگردان');
@@ -89,12 +115,13 @@ test('model adapter uses strict schema, no storage and validated source links; f
   let body;
   const config = { get: key => ({ KITCHEN_AI_PROVIDER: 'openai', KITCHEN_AI_MODEL: 'test-model', OPENAI_API_KEY: 'synthetic-test-key' })[key] };
   const service = new KitchenAgentService({ publicList: async () => catalog }, config);
-  const output = { text: 'این پیشنهاد را بر پایهٔ رسپی ات‌مت آماده کردم.', sourceSlug: catalog[0].slug, recipe: { title: 'سالاد برای تو', servings: 2, ingredients: catalog[0].ingredients, steps: catalog[0].steps, tip: catalog[0].tip }, suggestions: ['لیست خرید را بده'] };
+  const output = { text: 'این پیشنهاد را بر پایهٔ رسپی ات‌مت آماده کردم.', sourceSlug: catalog[0].slug, recipe: { title: 'سالاد برای تو', servings: 2, minutes: 15, ingredients: catalog[0].ingredients, steps: catalog[0].steps, tip: catalog[0].tip }, suggestions: ['لیست خرید را بده'] };
   const fake = data => new Response(JSON.stringify({ status: 'completed', output: [{ content: [{ type: 'output_text', text: JSON.stringify(data) }] }] }));
   try {
     globalThis.fetch = async (_url, options) => { body = JSON.parse(options.body); return fake(output); };
     const reply = await service.reply([], 'یک سالاد برای دو نفر');
     assert.equal(reply.mode, 'model'); assert.equal(body.store, false); assert.equal(body.text.format.strict, true);
+    assert.match(body.instructions, /everyday Iranian Persian.*one practical detail/);
     assert(reply.links.every(link => link.href.startsWith('/recipes/') || link.href.startsWith('/flavors/')));
     globalThis.fetch = async () => fake({ ...output, sourceSlug: 'unpublished-or-invented' });
     assert.equal((await service.reply([], 'یک سالاد')).mode, 'catalog');
@@ -118,6 +145,45 @@ test('model adapter uses strict schema, no storage and validated source links; f
     globalThis.fetch = async () => { throw new Error('timeout'); };
     const fallback = await service.reply([], 'یک سالاد');
     assert.equal(fallback.mode, 'catalog'); assert.match(fallback.text, /فعلاً در دسترس نیست/);
+  } finally { globalThis.fetch = originalFetch; }
+});
+
+test('model can chat and refine an original pantry recipe without a catalog link', async () => {
+  const originalFetch = globalThis.fetch;
+  const config = { get: key => ({ KITCHEN_AI_PROVIDER: 'openai', KITCHEN_AI_MODEL: 'test-model', OPENAI_API_KEY: 'synthetic-test-key' })[key] };
+  const service = new KitchenAgentService({ publicList: async () => [] }, config);
+  const recipe = {
+    title: 'سیب‌زمینی و نخود تابه‌ای', servings: 2, minutes: 20,
+    ingredients: ['۲ سیب‌زمینی', '۱ پیمانه نخود پخته'], steps: [{ title: 'آماده‌سازی', text: 'سیب‌زمینی پخته را له کن و با نخود پخته مخلوط کن.' }], tip: 'کمی از نخود پخته را له کن تا مواد به هم بچسبند.',
+  };
+  const messages = [];
+  const ask = async (prompt, output) => {
+    let input;
+    globalThis.fetch = async (_url, options) => {
+      input = JSON.parse(JSON.parse(options.body).input[0].content);
+      const text = JSON.stringify({ sourceSlug: null, suggestions: [], ...output });
+      return Response.json({ status: 'completed', output: [{ content: [{ type: 'output_text', text }] }] });
+    };
+    const reply = await service.reply(messages, prompt);
+    messages.push(message(prompt), message(reply.text, reply));
+    return { reply, input };
+  };
+  try {
+    const { reply: greeting } = await ask('سلام، حالت چطوره؟', { text: 'سلام! امروز با هم چی درست کنیم؟', recipe: null });
+    assert.equal(greeting.mode, 'model');
+    assert.equal(greeting.recipe, null);
+    const { reply: lunch } = await ask('فقط همین دو تا رو دارم، نخود و سیب‌زمینی، برای دو نفر', { text: 'از همین دو تا یه غذای گرم می‌شه درست کرد.', recipe });
+    assert.equal(lunch.recipe.sourceSlug, null);
+    assert.equal(lunch.recipe.image, null);
+    assert.deepEqual(lunch.links, []);
+    const { reply: shopping, input } = await ask('لیست خرید برای ۴ نفر رو بده', {
+      text: 'مقدارها رو برای چهار نفر تنظیم کردم.', recipe: { ...recipe, servings: 4, ingredients: ['۴ سیب‌زمینی', '۲ پیمانه نخود پخته'] },
+    });
+    assert.equal(shopping.recipeView, 'ingredients');
+    assert.equal(shopping.recipe.servings, 4);
+    assert.equal(input.latestRecipe.title, lunch.recipe.title);
+    assert.equal(input.preferences.pantryOnly, true);
+    assert.equal(input.history[0].text, 'سلام، حالت چطوره؟');
   } finally { globalThis.fetch = originalFetch; }
 });
 

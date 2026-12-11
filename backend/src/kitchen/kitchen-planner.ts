@@ -1,9 +1,12 @@
 import type { PublishedRecipe, RecipeFields } from '../recipes/recipe.types';
 import { toAsciiDigits } from '../common/utils/phone.util';
-import type { KitchenMessage, KitchenRecipe, KitchenReply } from './kitchen.types';
+import type { KitchenMessage, KitchenRecipe, KitchenRecipeView, KitchenReply } from './kitchen.types';
+
+type CatalogReply = KitchenReply & { catalogOnly?: true };
 
 export const normalize = (text: string) => toAsciiDigits(text).replace(/ي/g, 'ی').replace(/ك/g, 'ک')
   .replace(/٫/g, '.').replace(/[\u200c\u064b-\u065f]/g, ' ').replace(/\s+/g, ' ').toLowerCase().trim();
+export const containsTuna = (text: string) => /(?:^|[^\p{L}\p{N}])(?:تن|تون|tuna)(?=$|[^\p{L}\p{N}])/u.test(normalize(text));
 const numberWords: Record<string, number> = {
   صفر: 0, یک: 1, دو: 2, سه: 3, چهار: 4, پنج: 5, شش: 6, هفت: 7, هشت: 8,
   نه: 9, ده: 10, یازده: 11, دوازده: 12, سیزده: 13, چهارده: 14, پانزده: 15,
@@ -157,8 +160,22 @@ export function scaleRecipe(source: PublishedRecipe, servings: number): KitchenR
   };
 }
 
-export const storageReply: KitchenReply = {
-  mode: 'catalog', recipe: null,
+function recipeChatNote(source: PublishedRecipe, { excluded, noOven }: ReturnType<typeof preferences>) {
+  const tip = source.tip.trim();
+  const firstSentence = (copy: string) => copy.split(/(?<=[.!؟])\s/, 1)[0];
+  const note = [tip, firstSentence(tip), firstSentence(source.intro.trim())].find(copy => {
+    if (!copy || copy.length > 160) return false;
+    const text = normalize(copy);
+    return !excluded.some(term => text.includes(term)) && !(noOven && oven.test(text));
+  });
+  return note?.replaceAll(' را ', ' رو ')
+    .replaceAll('می‌توانید', 'می‌تونی')
+    .replaceAll('نگه دارید', 'نگه دار')
+    .replace(/(?<![\p{L}\u200c])(ن?کن|بچش|بگذار|برگردان|بچین|ن?بده|بگیر|بزن|ببر|بپز|بردار|نجوشان)ید(?![\p{L}\u200c])/gu, '$1');
+}
+
+export const storageReply: CatalogReply = {
+  mode: 'catalog', recipe: null, catalogOnly: true,
   text: 'غذای پخته را در ظرف کم‌عمق و دربسته، حداکثر تا ۲ ساعت پس از آماده‌سازی داخل یخچال با دمای ۴ درجه یا کمتر بگذار؛ در هوای بالای ۳۲ درجه این زمان ۱ ساعت است. اگر درست سرد و نگهداری شده باشد، معمولاً تا ۳ تا ۴ روز قابل نگهداری است. دستور روی بسته و مواد زودفسادتر را هم در نظر بگیر.\nاگر مدت یا دمای نگهداری نامشخص است، از ظاهر یا بو نتیجه نگیر که غذا سالم است. دربارهٔ غذای مشخصت بگو: چند ساعت مانده و داخل یخچال بوده؟',
   links: [
     { title: 'راهنمای نگهداری غذا · FDA', href: 'https://www.fda.gov/consumers/consumer-updates/are-you-storing-food-safely' },
@@ -166,30 +183,46 @@ export const storageReply: KitchenReply = {
   ], suggestions: ['لیست خرید این رسپی را بده', 'یک رسپی سریع پیشنهاد بده'],
 };
 
-export function planFromCatalog(catalog: PublishedRecipe[], messages: KitchenMessage[], prompt: string): KitchenReply {
+export function requestedRecipeView(input: string): KitchenRecipeView | undefined {
+  if (/خرید|بخر|مواد لازم/.test(input)) return 'ingredients';
+  if (/مرحله|قدم|روش پخت|طرز پخت/.test(input)) return 'steps';
+}
+
+export function planFromCatalog(catalog: PublishedRecipe[], messages: KitchenMessage[], prompt: string): CatalogReply {
   const input = normalize(prompt);
   const prefs = preferences(messages, prompt);
   const previous = [...messages].reverse().find(m => m.reply?.recipe)?.reply?.recipe;
-  if (prefs.invalidServings) return { mode: 'catalog', recipe: null, text: 'فعلاً مقدار مواد را برای ۱ تا ۱۲ نفر تنظیم می‌کنم. برای چند نفر در این بازه آماده کنیم؟', links: [], suggestions: ['برای ۲ نفر', 'برای ۴ نفر'] };
+  if (prefs.invalidServings) return { mode: 'catalog', recipe: null, catalogOnly: true, text: 'می‌تونم مقدار مواد رو برای ۱ تا ۱۲ نفر تنظیم کنم. برای چند نفر درست کنیم؟', links: [], suggestions: ['برای ۲ نفر', 'برای ۴ نفر'] };
   if (/باردار|شیرده|جیوه|بیماری|دیابت|فشار خون|کلیه|نوزاد|مسموم|درمان/.test(input)) return {
-    mode: 'catalog', recipe: null, text: 'می‌توانم در انتخاب مواد و روش پخت همراهت باشم، اما مقدار مجاز مصرف یا رژیم مناسب این شرایط را باید با پزشک یا متخصص تغذیه بررسی کنی. اگر محدودیت غذایی مشخصی به تو داده‌اند، همان را بگو تا رسپی‌های مرتبط را پیدا کنیم.', links: [], suggestions: ['رسپی‌های موجود را پیشنهاد بده'],
+    mode: 'catalog', recipe: null, catalogOnly: true, text: 'می‌توانم در انتخاب مواد و روش پخت همراهت باشم، اما مقدار مجاز مصرف یا رژیم مناسب این شرایط را باید با پزشک یا متخصص تغذیه بررسی کنی. اگر محدودیت غذایی مشخصی به تو داده‌اند، همان را بگو تا رسپی‌های مرتبط را پیدا کنیم.', links: [], suggestions: ['رسپی‌های موجود را پیشنهاد بده'],
   };
   if (/نگهداری|نگه داری|یخچال|فریزر|فاسد|خراب|بیرون مانده|بیرون مونده|باد کرده|قوطی باد|قوطی متورم|قوطی زنگ/.test(input)) {
     if (/باد کرده|بادکرده|متورم|نشتی|زنگ/.test(input)) return { ...storageReply, text: 'قوطی متورم، نشتی‌دار یا به‌شدت آسیب‌دیده را مصرف نکن و برای امتحان سالم‌بودنش نچش. جوشاندن، راه مطمئنی برای سالم‌کردن قوطی آسیب‌دیده نیست. برای جایگزین، بستهٔ سالم و تاریخ‌دار انتخاب کن.' };
     return storageReply;
   }
   if (prefs.vegetarian || prefs.excluded.some(x => ['ماهی', 'تن ماهی', 'دریایی'].includes(x))) return {
-    mode: 'catalog', recipe: null, text: 'رسپی‌های فعلی ات‌مت همگی تن ماهی دارند و با این محدودیت سازگار نیستند. برای حساسیت به ماهی یا غذای گیاهی، از این مجموعه دستور پیشنهاد نمی‌کنم. اگر منظورت محدودیت دیگری است، دقیق‌تر بنویس.', links: [], suggestions: [],
+    mode: 'catalog', recipe: null, catalogOnly: /حساسیت|آلرژی/.test(prefs.history) || undefined, text: 'رسپی‌های فعلی ات‌مت همگی تن ماهی دارند و با این محدودیت سازگار نیستند. برای حساسیت به ماهی یا غذای گیاهی، از این مجموعه دستور پیشنهاد نمی‌کنم. اگر منظورت محدودیت دیگری است، دقیق‌تر بنویس.', links: [], suggestions: [],
   };
   if (/حساسیت|آلرژی/.test(prefs.history)) return {
-    mode: 'catalog', recipe: null, text: 'برای حساسیت غذایی، اطلاعات فعلی رسپی‌ها برای تأیید ایمنی کافی نیست. ترکیبات و هشدار تماس با مواد حساسیت‌زا روی همهٔ بسته‌ها را بررسی کن و از راهنمایی متخصصت استفاده کن. این نسخه نمی‌تواند یک رسپی را بدون آلرژن تضمین کند.', links: [], suggestions: [],
+    mode: 'catalog', recipe: null, catalogOnly: true, text: 'برای حساسیت غذایی، اطلاعات فعلی رسپی‌ها برای تأیید ایمنی کافی نیست. ترکیبات و هشدار تماس با مواد حساسیت‌زا روی همهٔ بسته‌ها را بررسی کن و از راهنمایی متخصصت استفاده کن. این نسخه نمی‌تواند یک رسپی را بدون آلرژن تضمین کند.', links: [], suggestions: [],
   };
   if (/آدرس\s*(?:دفتر|شرکت)|شماره\s*(?:تماس|تلفن)/.test(input)) return {
-    mode: 'catalog', recipe: null, text: 'راه‌های تماس با تیم ات‌مت در صفحهٔ دربارهٔ ما آمده است.',
+    mode: 'catalog', recipe: null, catalogOnly: true, text: 'شماره و راه‌های تماس با تیم ات‌مت رو توی صفحهٔ دربارهٔ ما ببین.',
     links: [{ title: 'دربارهٔ ما و راه‌های تماس', href: '/about' }], suggestions: [],
   };
+  if (/عکس|تصویر/.test(input) && (prefs.flavor || /قوطی|بسته بندی|محصول/.test(input)) && !prefs.dish) {
+    const flavor = prefs.flavor || previous?.flavor;
+    if (!flavor) return {
+      mode: 'catalog', recipe: null, catalogOnly: true, text: 'عکس قوطی کدوم طعم رو می‌خوای ببینی؟', links: [],
+      suggestions: ['عکس قوطی آب‌نمک', 'عکس قوطی دودی'],
+    };
+    return {
+      mode: 'catalog', recipe: null, catalogOnly: true, productFlavor: flavor, text: 'این عکسِ درِ قوطیه. توی صفحهٔ محصول می‌تونی ترکیبات و پیشنهادهای سرو همون طعم رو ببینی.',
+      links: [{ title: 'مشاهدهٔ محصول', href: `/flavors/${flavor}` }], suggestions: [],
+    };
+  }
   const hasTimeRequest = !!requestedTime(input);
-  const cookingRequest = prefs.flavor || prefs.dish || hasTimeRequest || /غذا|رسپی|دستور|آشپزی|بپز|پخت|ناهار|شام|خرید|بخر|نفر|مواد لازم/.test(input)
+  const cookingRequest = prefs.flavor || prefs.dish || hasTimeRequest || /غذا|رسپی|دستور|آشپزی|بپز|پخت|ناهار|شام|خرید|بخر|نفر|مواد لازم|مرحله|قدم/.test(input)
     || common.some(ingredient => input.includes(ingredient)) || /(?:^|\s)تن(?=$|[^\p{L}\p{N}])/u.test(input);
   const followUp = (hasTimeRequest || /این|همین|همون|خرید|مرحله|بپز|پخت|نفر|جایگزین|بدون/.test(input)) && !/دیگر|دیگه|جدید/.test(input);
   if (!cookingRequest && !(previous && followUp)) return {
@@ -210,11 +243,11 @@ export function planFromCatalog(catalog: PublishedRecipe[], messages: KitchenMes
   }).sort((a, b) => b.score - a.score);
   const source = followUp && previous ? safe.find(r => r.slug === previous.sourceSlug) ?? ranked[0]?.recipe
     : /دیگر|دیگه|جدید/.test(input) ? ranked.find(r => r.recipe.slug !== previous?.sourceSlug)?.recipe : ranked[0]?.recipe;
-  const timeNote = 'زمان رسپی از تنِ آماده حساب می‌شود و زمان جوشاندن قوطی جداست.';
+  const timeNote = 'زمان رسپی از وقتی حساب می‌شه که تن آماده‌ست. زمان جوشاندن قوطی جداست.';
   if (!source) {
     const text = prefs.timeLimit
-      ? `در رسپی‌های فعلی، گزینه‌ای سازگار با شرایطت با زمان ${prefs.timeLimit.strict ? 'کمتر از' : 'حداکثر'} ${fa(prefs.timeLimit.minutes)} دقیقه پیدا نکردم. ${timeNote}`
-      : 'در مجموعهٔ فعلی، رسپی سازگار با محدودیت‌هایی که گفتی پیدا نکردم. مواد مجاز و زمانی که داری را بنویس تا انتخاب را دقیق‌تر کنیم.';
+      ? `بین رسپی‌هایی که با شرایطت جور درمیاد، گزینه‌ای با زمان ${prefs.timeLimit.strict ? 'کمتر از' : 'حداکثر'} ${fa(prefs.timeLimit.minutes)} دقیقه پیدا نکردم. ${timeNote}`
+      : 'بین رسپی‌های ات‌مت، چیزی پیدا نکردم که با همهٔ شرط‌هات جور دربیاد. بگو چه موادی دم دستته و چقدر وقت داری تا دوباره بگردم.';
     return { mode: 'catalog', recipe: null, text, links: [], suggestions: [] };
   }
   const recipe = scaleRecipe(source, prefs.servings);
@@ -222,18 +255,24 @@ export function planFromCatalog(catalog: PublishedRecipe[], messages: KitchenMes
     { title: `دستور اصلی: ${source.title}`, href: `/recipes/${source.slug}` },
     { title: `آشنایی با تن ${source.flavorLabel}`, href: `/flavors/${source.flavor}` },
   ];
-  const suggestions = [recipe.servings === 4 ? 'برای ۲ نفر تنظیمش کن' : 'برای ۴ نفر تنظیمش کن', 'لیست خرید این رسپی را بده', 'چطور نگهداریش کنم؟'];
-  if (/خرید|بخر/.test(input)) return {
-    mode: 'catalog', recipe, links, suggestions: ['قدم‌به‌قدم پخت این غذا را بگو', 'چطور نگهداریش کنم؟'],
-    text: `این فهرست کامل مواد برای ${fa(recipe.servings)} نفر است؛ چیزهایی را که داری در کارت پایین تیک بزن. برای خرید تن، سالم‌بودن قوطی، تاریخ مصرف و ترکیبات روی برچسب را بررسی کن. قیمت یا موجودی فروشگاه‌ها در این دستیار در دسترس نیست.${prefs.timeLimit ? ' ' + timeNote : ''}`,
+  const suggestions = [recipe.servings === 4 ? 'برای ۲ نفر تنظیمش کن' : 'برای ۴ نفر تنظیمش کن', 'یه رسپی دیگه پیشنهاد بده'];
+  const timing = prefs.timeLimit ? ' ' + timeNote : '';
+  const recipeView = requestedRecipeView(input);
+  if (recipeView === 'ingredients') return {
+    mode: 'catalog', recipe, links, suggestions, recipeView: 'ingredients',
+    text: `لیست خرید رو برای ${fa(recipe.servings)} نفر آماده کردم. هر چی توی خونه داری تیک بزن تا ببینی چی مونده که بخری.${timing}`,
   };
-  if (/مرحله|قدم|بپز|پخت/.test(input) && previous) return {
-    mode: 'catalog', recipe, links, suggestions,
-    text: `از آماده‌سازی قوطی طبق برچسب شروع کن. مراحل دستور پایین کارت آمده و می‌توانی هر مرحلهٔ انجام‌شده را علامت بزنی. زمان ${recipe.duration} مربوط به دستور پایه است؛ زمان آماده‌سازی قوطی را جدا در نظر بگیر.`,
+  if (recipeView === 'steps') return {
+    mode: 'catalog', recipe, links, suggestions, recipeView: 'steps',
+    text: `اول قوطی رو طبق دستور آماده کن. قدم‌های پخت بازه و می‌تونی هر مرحله رو که انجام دادی تیک بزنی.${timing}`,
   };
-  const restrictionNote = prefs.excluded.length ? ' مواد دستور با محدودیت‌های ثبت‌شده تطبیق داده شده‌اند؛ در صورت حساسیت، برچسب همهٔ مواد را هم بررسی کن.' : '';
+  const resizing = previous?.sourceSlug === source.slug && previous.servings !== recipe.servings;
+  const opening = resizing
+    ? `همون «${recipe.title}» رو برای ${fa(recipe.servings)} نفر تنظیم کردم.`
+    : `«${recipe.title}» رو امتحان کن.`;
+  const note = recipeChatNote(source, prefs);
   return {
     mode: 'catalog', recipe, links, suggestions,
-    text: `از رسپی‌های ات‌مت، «${source.title}» را برایت انتخاب کردم و مقدار مواد را برای ${fa(recipe.servings)} نفر تنظیم کردم.${restrictionNote}${prefs.servings !== 2 ? '\nمقدار مواد به تناسب تعداد نفرات تغییر کرده؛ زمان و اندازهٔ ظرف ممکن است نیاز به تنظیم داشته باشد.' : ''}${prefs.timeLimit ? ' ' + timeNote : ''}`,
+    text: `${opening}${note ? '\n' + note : ''}${timing}`,
   };
 }

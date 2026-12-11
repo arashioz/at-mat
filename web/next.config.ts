@@ -15,7 +15,7 @@ const config: NextConfig = {
     return [
       { source: '/api/collaboration', destination: `${api}/public/collaboration` },
       { source: '/api/captcha', destination: `${api}/public/captcha` },
-      { source: '/api/recipes/:slug/comments', destination: `${api}/public/recipes/:slug/comments` },
+      { source: '/api/recipes/:slug/comments', destination: '/api/comments?kind=recipe&slug=:slug' },
       {
         source: '/media/:path*',
         destination: `${media}/:path*`,
