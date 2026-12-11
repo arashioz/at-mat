@@ -2,7 +2,7 @@ import { BadRequestException, ConflictException, Injectable } from '@nestjs/comm
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Schema } from 'mongoose';
 import { StorageService } from '../storage/storage.service';
-import { BRAND_CHAPTERS, BRAND_COVER, BRAND_SOURCES, BrandBookContent, BrandChapter, BrandReference } from './brand-book.content';
+import { BRAND_ABOUT_CHAPTER, BRAND_CHAPTERS, BRAND_COVER, BRAND_SOURCES, BrandBookContent, BrandChapter, BrandReference } from './brand-book.content';
 import { BRAND_IMAGE_KEY, UpdateBrandBookDto } from './brand-book.dto';
 import { answerFromBrandBook } from './brand-book-search';
 
@@ -44,9 +44,11 @@ export class BrandBookService {
 
   async get() {
     const saved = await this.books.findById(BOOK_ID).lean().exec();
+    const cover = saved?.cover ?? BRAND_COVER;
+    const chapters = (saved?.chapters ?? BRAND_CHAPTERS).filter(chapter => chapter.id !== 'digital');
     return {
-      cover: saved?.cover ?? BRAND_COVER,
-      chapters: (saved?.chapters ?? BRAND_CHAPTERS).filter(chapter => chapter.id !== 'digital'),
+      cover: { ...cover, tagline: cover.tagline === 'هر قوطی یک داستان دارد.' ? BRAND_COVER.tagline : cover.tagline },
+      chapters: chapters.some(chapter => chapter.id === BRAND_ABOUT_CHAPTER.id) ? chapters : [BRAND_ABOUT_CHAPTER, ...chapters],
       assetCaptions: saved?.assetCaptions ?? [],
       revision: saved?.revision ?? 0,
       updatedAt: saved?.updatedAt ?? null,

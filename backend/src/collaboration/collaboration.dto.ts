@@ -1,8 +1,9 @@
 import { Transform, Type, type TransformFnParams } from 'class-transformer';
 import { IsBoolean, IsEmail, IsIn, IsInt, IsOptional, IsString, IsUrl, IsUUID, Matches, Max, MaxLength, Min, MinLength, ValidateIf } from 'class-validator';
 import { CaptchaFieldsDto } from '../common/captcha/captcha.dto';
-import { collaborationKinds, employmentAreas, type CollaborationKind } from '../common/collaboration';
+import { collaborationKinds, employmentAreas, feedbackTypes, isApplicationKind, satisfactionRatings, type CollaborationKind, type FeedbackType } from '../common/collaboration';
 import { normalizePhone, PHONE_REGEX } from '../common/utils/phone.util';
+import { SALES_PRODUCT_SLUGS } from '../sales-outlets/sales-outlets.catalog';
 
 const trim = ({ value }: TransformFnParams) => typeof value === 'string' ? value.trim() : value;
 
@@ -14,20 +15,23 @@ export class CreateCollaborationDto extends CaptchaFieldsDto {
   kind: CollaborationKind;
 
   @Transform(trim)
+  @ValidateIf((request: CreateCollaborationDto, value) => isApplicationKind(request.kind) || value !== undefined)
   @IsString()
   @MinLength(2, { message: 'نام و نام خانوادگی را وارد کنید.' })
   @MaxLength(100)
-  name: string;
+  name?: string;
 
   @Transform(({ value }) => typeof value === 'string' ? normalizePhone(value) : value)
+  @ValidateIf((request: CreateCollaborationDto, value) => isApplicationKind(request.kind) || value !== undefined)
   @Matches(PHONE_REGEX, { message: 'شمارهٔ موبایل را با ۰۹ یا ‎+۹۸ وارد کنید.' })
-  phone: string;
+  phone?: string;
 
   @Transform(trim)
+  @ValidateIf((request: CreateCollaborationDto, value) => isApplicationKind(request.kind) || value !== undefined)
   @IsString()
   @MinLength(2, { message: 'شهر را وارد کنید.' })
   @MaxLength(100)
-  city: string;
+  city?: string;
 
   @Transform(trim)
   @IsOptional()
@@ -51,11 +55,24 @@ export class CreateCollaborationDto extends CaptchaFieldsDto {
   @MaxLength(800)
   resumeUrl?: string;
 
+  @ValidateIf((request: CreateCollaborationDto, value) => request.kind === 'satisfaction' || value !== undefined)
+  @IsIn(satisfactionRatings, { message: 'امتیاز رضایت را از ۱ تا ۵ انتخاب کنید.' })
+  rating?: number;
+
+  @ValidateIf((request: CreateCollaborationDto, value) => request.kind === 'feedback' || value !== undefined)
+  @IsIn(feedbackTypes, { message: 'نوع پیام را انتخاب کنید.' })
+  feedbackType?: FeedbackType;
+
+  @IsOptional()
+  @IsIn(SALES_PRODUCT_SLUGS)
+  productSlug?: string;
+
   @Transform(trim)
+  @ValidateIf((request: CreateCollaborationDto, value) => request.kind !== 'satisfaction' || value !== undefined)
   @IsString()
-  @MinLength(10, { message: 'کمی بیشتر دربارهٔ سابقه یا درخواست‌تان بنویسید.' })
+  @MinLength(10, { message: 'توضیحات را در دست‌کم ۱۰ نویسه بنویسید.' })
   @MaxLength(1600)
-  details: string;
+  details?: string;
 }
 
 export class CollaborationListDto {

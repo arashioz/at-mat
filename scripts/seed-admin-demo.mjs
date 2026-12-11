@@ -7,6 +7,7 @@ const require = createRequire(new URL('../backend/package.json', import.meta.url
 const { MongoClient, ObjectId } = require('mongodb');
 const bcrypt = require('bcryptjs');
 const { planFromCatalog } = require('../backend/dist/kitchen/kitchen-planner.js');
+const { BRINE_DESCRIPTION } = require('../backend/dist/common/brand-copy.js');
 const env = { ...parseEnv(await readFile(new URL('../backend/.env', import.meta.url), 'utf8')), ...process.env };
 assert.ok(process.env.MONGO_URI, 'Set MONGO_URI explicitly to the running local backend database.');
 assert.ok(['localhost', '127.0.0.1'].includes(new URL(process.env.MONGO_URI).hostname), 'This seed runs on a local database only.');
@@ -36,7 +37,8 @@ try {
     if (products.some(row => row.flavor === product.slug || row.sku === sku)) { report.productsKept++; continue; }
     const image = assets.findLast(row => row.description === `${product.slug}-lid-1k`);
     assert.ok(image, `Registered product image missing for ${product.slug}`);
-    await request('/products', 'POST', { name: product.label, sku, flavor: product.slug, category: 'تن ماهی', unit: 'قوطی', netWeightGrams: 180, description: `${product.label} ات‌مت، بسته‌بندی ۱۸۰ گرمی.`, price: null, stockQuantity: null, imageKey: image.key, isActive: true }, auth.accessToken);
+    const description = product.slug === 'brine' ? BRINE_DESCRIPTION : `${product.label} ات‌مت، بسته‌بندی ۱۸۰ گرمی.`;
+    await request('/products', 'POST', { name: product.label, sku, flavor: product.slug, category: 'تن ماهی', unit: 'قوطی', netWeightGrams: 180, description, price: null, stockQuantity: null, imageKey: image.key, isActive: true }, auth.accessToken);
     report.productsCreated++;
   }
   const names = ['نازنین', 'آرمان', 'سپیده', 'سامان', 'نگین', 'کیان', 'مهمان یک', 'مهمان دو'];
