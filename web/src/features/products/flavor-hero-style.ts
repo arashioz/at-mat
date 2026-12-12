@@ -1,10 +1,9 @@
-import type { CSSProperties } from 'react';
 import type { FlavorTheme } from './types';
 import './flavor-surface.css';
 
-export function flavorHeroStyle(theme: FlavorTheme): CSSProperties {
+export function flavorHeroStyle(theme: FlavorTheme): React.CSSProperties {
   return {
     '--hero-color': theme.heroColor,
     '--hero-ink': theme.heroText,
-  } as CSSProperties;
+  } as React.CSSProperties;
 }

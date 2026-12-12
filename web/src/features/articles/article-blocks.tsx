@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { articleBlocks, type ArticleInsert } from '../../../../backend/src/common/article-format';
 import { ArticleText } from './article-text';
 import type { Article } from './types';
@@ -7,7 +6,7 @@ export function ArticleBlocks<Photo>({ section, sources, previewOrigin, image }:
   section: { paragraphs: string[]; inserts?: ArticleInsert<Photo>[] };
   sources: Article['sources'];
   previewOrigin?: string;
-  image: (photo: Photo, index: number) => ReactNode;
+  image: (photo: Photo, index: number) => React.ReactNode;
 }) {
   return <>{articleBlocks(section).map((block, index) => {
     switch (block.kind) {
