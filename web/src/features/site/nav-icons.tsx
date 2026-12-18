@@ -1,5 +1,5 @@
 /*!
- * Cooking Pot, Book Open Text, and Info from Lucide.
+ * Lucide icon license.
  * https://lucide.dev/license
  * ISC License
  * Copyright (c) 2026 Lucide Icons and Contributors
@@ -18,17 +18,26 @@
 
 const icons = {
   up: <path d="M12 19V5m-6 6 6-6 6 6" />,
+  search: <><circle cx="10.75" cy="10.75" r="5.75" /><path d="m15 15 4.5 4.5" /></>,
   recipes: <>
-    <path d="M2 12h20M20 12v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8M4 8l16-4" />
-    <path d="m8.86 6.78-.45-1.81a2 2 0 0 1 1.45-2.43l1.94-.48a2 2 0 0 1 2.43 1.46l.45 1.8" />
+    <path fill="currentColor" fillOpacity=".12"
+      d="M6 14.3a4.25 4.25 0 0 1 .8-8.4c.4 0 .8.05 1.2.16a4.5 4.5 0 0 1 8 0c.4-.11.8-.16 1.2-.16a4.25 4.25 0 0 1 .8 8.4v4.45A2.25 2.25 0 0 1 15.75 21h-7.5A2.25 2.25 0 0 1 6 18.75Z" />
+    <path d="M6.3 16.8h11.4" />
+  </>,
+  cooking: <>
+    <path fill="currentColor" fillOpacity=".12" d="M3.5 12.5h13v2a4.5 4.5 0 0 1-4.5 4.5H8a4.5 4.5 0 0 1-4.5-4.5Z" />
+    <path d="m16.5 14 4.25-1.75M7.5 9c-1.65-1.6 1.65-2.65 0-4.25m4.5 4.25c-1.65-1.6 1.65-2.65 0-4.25M18.5 4.75v4m-2-2h4" />
   </>,
   articles: <>
-    <path d="M12 5v16M16 13h2M16 9h2M6 13h2M6 9h2" />
-    <path d="M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z" />
+    <path fill="currentColor" fillOpacity=".12"
+      d="M6 3.5h11v14.75a2.25 2.25 0 0 0 2.25 2.25H6a3 3 0 0 1-3-3v-11a3 3 0 0 1 3-3Z" />
+    <path d="M17 8h4.5v10.25a2.25 2.25 0 0 1-2.25 2.25M6.75 8h6.5M6.75 11.75h6.5M6.75 15.5h3.5" />
   </>,
   about: <>
-    <circle cx="12" cy="12" r="10" />
-    <path d="M12 16v-4m0-4h.01" />
+    <circle cx="9.25" cy="8" r="3.5" fill="currentColor" fillOpacity=".12" />
+    <path fill="currentColor" fillOpacity=".12"
+      d="M2.75 19.5v-1a5.25 5.25 0 0 1 5.25-5.25h2.5a5.25 5.25 0 0 1 5.25 5.25v1Z" />
+    <path d="M16 5.1a3.15 3.15 0 0 1 0 6.1m1.5 2.55a4.75 4.75 0 0 1 3.75 4.65v1.1" />
   </>,
 };
 

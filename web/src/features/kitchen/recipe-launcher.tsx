@@ -5,7 +5,12 @@ import { KitchenIcon } from './kitchen-icons';
 import { queueKitchenDraft, errorText } from './api';
 import './kitchen.css';
 
-export const starters = ['با تن و سیب‌زمینی برای دو نفر چی بپزم؟', 'یک شام سریع بدون لبنیات می‌خوام', 'برای سالاد تن، چی بخرم؟'];
+export const starters = [
+  'با تن و سیب‌زمینی چی بپزم؟',
+  'یک شام سریع بدون لبنیات',
+  'لیست خرید سالاد تن',
+  'قدم‌های پخت پاستای تن',
+];
 export function RecipeLauncher({ compact = false }: { compact?: boolean }) {
   const router = useRouter();
   const [prompt, setPrompt] = useState('');

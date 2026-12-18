@@ -1,52 +1,74 @@
 import type { Metadata } from 'next';
-import type { CSSProperties } from 'react';
-import { BrandEdge } from '@/features/brine/brand-edge';
+import Link from 'next/link';
+import { siteOrigin } from '@/features/articles/data';
 import { brineCopy } from '@/features/brine/content';
+import { CompanyFlavorList } from '@/features/company/company-flavor-list';
 import { CompanyShell } from '@/features/company/company-shell';
 import { flavors } from '@/features/products/catalog';
+import { flavorHeroStyle } from '@/features/products/flavor-hero-style';
 import { getFlavorMedia } from '@/features/products/media';
-import { NavIcon } from '@/features/site/nav-icons';
+import { CompactHero } from '@/features/site/compact-hero';
+import { brandAbout } from '../../../../backend/src/brand-book/about-copy';
+import { BRINE_POSITIONING } from '../../../../backend/src/common/brand-copy';
 
 export const dynamic = 'force-dynamic';
+const title = 'دربارهٔ ات‌مت (At Mat) | برند ایرانی کنسرو ماهی تن';
+const description = 'با داستان ات‌مت، برند ایرانی کنسرو ماهی تن، و شش طعم آن برای آشپزی روزمره آشنا شوید. راه‌های تماس و همکاری با ات‌مت را ببینید.';
+const canonical = new URL('/about', siteOrigin);
+const publicSite = canonical.protocol === 'https:';
 export const metadata: Metadata = {
-  title: 'دربارهٔ ما',
-  description: 'با ات‌مت و طعم‌های کنسرو ماهی تن، ایده‌های سرو و راه‌های ارتباط با ما آشنا شوید.',
-  alternates: { canonical: '/about' },
+  title: { absolute: title },
+  description,
+  alternates: { canonical },
+  openGraph: { title, description, url: canonical, type: 'website' },
+  robots: { index: publicSite, follow: publicSite },
 };
+
+const aboutSections = [
+  ['brand-story', 'داستان ات‌مت'], ['flavors', 'شش طعم'],
+  ['about-contact', 'تماس'], ['about-collaboration', 'همکاری'],
+] as const;
 
 export default async function AboutPage() {
   const products = await Promise.all(flavors.map(async flavor => ({ ...flavor, media: await getFlavorMedia(flavor.mediaPrefix) })));
-  const { logo, ideas } = products[0].media;
-  const hero = ideas['brine-idea-pasta'];
+  const { logo } = products[0].media;
+  const [opening, ...story] = brandAbout.story;
+  const schema = {
+    '@context': 'https://schema.org',
+    '@type': 'AboutPage',
+    url: canonical.href,
+    name: title,
+    inLanguage: 'fa-IR',
+    mainEntity: {
+      '@type': 'Organization',
+      '@id': new URL('/#organization', siteOrigin).href,
+      name: 'ات‌مت',
+      slogan: brandAbout.tagline,
+      alternateName: 'At Mat',
+      url: new URL('/', siteOrigin).href,
+      description: 'برند ایرانی کنسرو ماهی تن در شش طعم',
+      logo: new URL(logo.url, siteOrigin).href,
+      telephone: brineCopy.contact.phone.href.slice('tel:'.length),
+    },
+  };
   return (
     <CompanyShell logo={logo.url}>
-      <section className="company-hero company-hero--about" aria-labelledby="about-title">
-        <div className="company-wrap company-hero__layout">
-          <div className="company-hero__copy">
-            <p className="company-kicker">دربارهٔ ات‌مت</p>
-            <h1 id="about-title">از یک قوطی<br />تا سفرهٔ تو.</h1>
-            <p>ات‌مت خانواده‌ای از کنسرو ماهی تن است. طعم را متناسب با غذای امروزت انتخاب کن و برای سرو، از آشپزخانهٔ ات‌مت ایده بگیر.</p>
-            <div className="company-actions">
-              <a className="company-button company-button--light" href="#flavors">آشنایی با طعم‌ها</a>
-              <a className="company-text-link" href="/collaboration">همکاری با ات‌مت</a>
-            </div>
-          </div>
-          <figure className="company-hero__photo">
-            <img src={hero.url} alt="تصویرسازی از پاستا با تن ماهی" width={hero.width} height={hero.height} fetchPriority="high" />
-            <figcaption>پیشنهاد سرو از آشپزخانهٔ ات‌مت</figcaption>
-          </figure>
-        </div>
-        <BrandEdge id="about-hero-edge" className="company-hero__edge" fillBelow />
-      </section>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema).replace(/</g, '\\u003c') }} />
+      <CompactHero id="about-hero" lines={['دربارهٔ', 'ات‌مت']} tone="green"
+        intro={<>{brandAbout.tagline}<br />کنسرو ماهی تن در شش طعم.</>} />
 
-      <section className="company-wrap company-section company-story" aria-labelledby="story-title">
+      <nav className="company-wrap company-about-nav" aria-label="بخش‌های دربارهٔ ات‌مت">
+        {aboutSections.map(([id, label]) => <a key={id} href={`#${id}`}>{label}</a>)}
+      </nav>
+
+      <section className="company-wrap company-section company-story" id="brand-story" aria-labelledby="story-title">
         <header className="company-section__head">
-          <p className="company-kicker">ات‌مت در یک نگاه</p>
-          <h2 id="story-title">برای وقتی که می‌پرسی امروز چی بپزم؟</h2>
+          <p className="company-kicker">داستان ات‌مت</p>
+          <h2 id="story-title">غذای روزمره به سبک ات‌مت</h2>
         </header>
         <div className="company-story__text">
-          <p>یک بار پای سالاد خیار و لیمو در میان است و بار دیگر، پاستای گرم یا پلوی خانه. تن ماهی آب‌نمک دستت را برای چاشنی باز می‌گذارد. اگر طعم مشخص‌تری می‌خواهی، می‌توانی سراغ روغن زیتون، فلفل، دود یا شوید بروی.</p>
-          <p>در صفحهٔ هر طعم، ترکیبات، جدول ارزش غذایی و دستور مصرف روی بسته را کنار پیشنهادهای سرو آورده‌ایم. می‌توانی از روی برچسب مقایسه کنی و برای همان محصول، دستور پخت مناسب پیدا کنی.</p>
+          <p className="company-story__opening">{opening}</p>
+          {story.map(paragraph => <p key={paragraph}>{paragraph}</p>)}
         </div>
       </section>
 
@@ -55,52 +77,37 @@ export default async function AboutPage() {
           <p className="company-kicker">خانوادهٔ طعم‌ها</p>
           <h2 id="flavors-title">طعم غذای امروزت را پیدا کن.</h2>
         </header>
-        <ul className="company-flavors">
+        <CompanyFlavorList labelledBy="flavors-title">
           {products.map(({ slug, label, copy, media, theme }) => (
             <li key={slug}>
-              <a href={`/flavors/${slug}`} style={{ '--flavor-pale': theme.pale } as CSSProperties}>
-                <img src={media.lid.url} width={media.lid.width} height={media.lid.height} alt="" loading="lazy" />
-                <h3>{label}</h3>
-                <p>{copy.headline.join(' ')}</p>
-
+              <a href={`/flavors/${slug}`} className="flavor-surface" style={flavorHeroStyle(theme)}>
+                <span className="company-flavors__visual"><img src={media.lid.url} width={media.lid.width} height={media.lid.height} alt="" loading="lazy" /></span>
+                <div>
+                  <h3>{label}</h3>
+                  <p>{slug === 'brine' ? BRINE_POSITIONING : copy.headline.join(' ')}</p>
+                </div>
               </a>
             </li>
           ))}
-        </ul>
+        </CompanyFlavorList>
       </section>
 
-      <section className="company-wrap company-section" aria-labelledby="explore-title">
-        <header className="company-section__head">
-          <h2 id="explore-title">از آشپزخانه تا مجلهٔ ات‌مت</h2>
-          <p>برای پخت یک وعده یا خواندن دربارهٔ انتخاب و نگهداری تن ماهی، از اینجا شروع کن.</p>
-        </header>
-        <div className="company-explore">
-          <a href="/recipes">
-            <NavIcon name="recipes" />
-            <h3>آشپزخانهٔ ات‌مت</h3>
-            <p>سالاد، ساندویچ یا غذای گرم را بر اساس طعم انتخاب کن.</p>
-            <span className="company-text-link">دیدن رسپی‌ها</span>
-          </a>
-          <a href="/articles">
-            <NavIcon name="articles" />
-            <h3>مجلهٔ ات‌مت</h3>
-            <p>دربارهٔ برچسب، تغذیه و نگهداری کنسرو ماهی بخوان.</p>
-            <span className="company-text-link">دیدن مقاله‌ها</span>
-          </a>
-        </div>
-      </section>
-
-      <section className="company-wrap company-contact" aria-labelledby="about-contact">
-        <div>
-          <p className="company-kicker">راه‌های ارتباطی</p>
-          <h2 id="about-contact">با ات‌مت در تماس باش.</h2>
-          <p>برای پرسش دربارهٔ محصولات تماس بگیر یا درخواست همکاری‌ات را ثبت کن.</p>
-        </div>
-        <div className="company-actions">
-          <a className="company-button" href="/collaboration">همکاری با ات‌مت</a>
-          <a className="company-text-link" href={brineCopy.contact.phone.href}><bdi>{brineCopy.contact.phone.label}</bdi></a>
-        </div>
-      </section>
+      <div className="company-wrap company-contact-list">
+        <section className="company-contact" aria-labelledby="about-contact">
+          <div>
+            <p className="company-kicker">راه‌های ارتباطی</p>
+            <h2 id="about-contact">با ات‌مت در تماس باش.</h2>
+            <p>برای پرسش دربارهٔ محصولات، با شمارهٔ <a href={brineCopy.contact.phone.href}><bdi>{brineCopy.contact.phone.label}</bdi></a> تماس بگیر.</p>
+          </div>
+        </section>
+        <section className="company-contact company-contact--collaboration" aria-labelledby="about-collaboration">
+          <div>
+            <h2 id="about-collaboration">همکاری با ات‌مت</h2>
+            <p>برای نمایندگی فروش یا پیوستن به تیم، درخواستت را ثبت کن.</p>
+          </div>
+          <Link className="company-button company-button--outline" href="/collaboration#application-title">فرم همکاری</Link>
+        </section>
+      </div>
     </CompanyShell>
   );
 }

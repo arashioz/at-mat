@@ -66,9 +66,9 @@ function Library() {
     </details>
     <section className="admin-panel">
       <div className="admin-panel-head"><div><h2>تصاویر سایت</h2><p role="status">{faCount(visible.length)} تصویر</p></div><AdminSearch value={query} onChange={value => { setQuery(value); setLimit(PAGE_SIZE); }} label="جست‌وجوی تصویر" /></div>
-      <div className="admin-filter-pills" role="group" aria-label="دسته‌بندی تصاویر">
-        <button className="at-pill" type="button" aria-pressed={filter === 'all'} onClick={() => { setFilter('all'); setLimit(PAGE_SIZE); }}>همه</button>
-        {EDITORIAL_CATEGORIES.map(key => <button className="at-pill" key={key} type="button" aria-pressed={filter === key} onClick={() => { setFilter(key); setLimit(PAGE_SIZE); }}>{LABELS[key]}</button>)}
+      <div className="admin-tag-strip" role="group" aria-label="دسته‌بندی تصاویر">
+        <button className="admin-tag" type="button" aria-pressed={filter === 'all'} onClick={() => { setFilter('all'); setLimit(PAGE_SIZE); }}>همه</button>
+        {EDITORIAL_CATEGORIES.map(key => <button className="admin-tag" key={key} type="button" aria-pressed={filter === key} onClick={() => { setFilter(key); setLimit(PAGE_SIZE); }}>{LABELS[key]}</button>)}
       </div>
       <CollectionState loading={loading} error={loadError} empty={!visible.length ? 'تصویری با این مشخصات پیدا نشد.' : undefined} onRetry={refresh} />
       {visible.length > 0 && <ul className="admin-media-grid">
@@ -83,5 +83,5 @@ function Library() {
 }
 
 export default function LibraryPage() {
-  return <AppShell title="کتابخانهٔ رسانه" eyebrow="مدیریت محتوا" description="تصاویر مقاله‌ها، رسپی‌ها، محصولات و هویت بصری را از یک جا پیدا کن."><Library /></AppShell>;
+  return <AppShell title="کتابخانهٔ رسانه"><Library /></AppShell>;
 }

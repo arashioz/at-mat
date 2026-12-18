@@ -108,8 +108,8 @@ export function BrandAssets({ token, assets, captions, onCaption, onUpload, edit
     {archiveCount !== null && <p className="brand-archive-progress" role="status">{faCount(archiveCount)} از {faCount(assets.length)} تصویر آماده شد</p>}
     {archiveError && <p className="admin-alert admin-alert--error" role="alert">{archiveError}</p>}
     <div className="brand-asset-tools">
-      <div className="brand-filters" aria-label="گروه دارایی‌ها">{groups.map(item => <button type="button" key={item.id} aria-pressed={item.id === group} onClick={() => { setGroup(item.id); setLimit(18); }}>{item.label}</button>)}</div>
       <AdminSearch value={query} label="جست‌وجوی دارایی‌ها" placeholder="نام دارایی یا طعم" onChange={value => { setQuery(value); setLimit(18); }} />
+      <div className="admin-tag-strip" role="group" aria-label="گروه دارایی‌ها">{groups.map(item => <button className="admin-tag" type="button" key={item.id} aria-pressed={item.id === group} onClick={() => { setGroup(item.id); setLimit(18); }}>{item.label}</button>)}</div>
     </div>
     <p className="brand-asset-count" role="status">{faCount(visible.length)} تصویر{visible.length !== assets.length ? ` از ${faCount(assets.length)}` : ''}</p>
     {error && <p className="admin-alert admin-alert--error" role="alert">{error}</p>}

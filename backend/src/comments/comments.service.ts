@@ -26,10 +26,10 @@ export class CommentsService implements OnModuleInit {
     const items = rows.slice(0, 8).map(publicView);
     return { items, nextCursor: rows.length > 8 ? items.at(-1)!.id : null };
   }
-  async submit({ kind, slug }: CommentTargetDto, dto: CreateCommentDto, member: KitchenMember | null) {
+  async submit({ kind, slug }: CommentTargetDto, dto: CreateCommentDto, member: KitchenMember) {
     const target = await this.target(kind, slug);
     const filter = { targetKind: kind, targetSlug: slug, requestId: dto.requestId };
-    const data = { ...filter, targetTitle: target.title, ...('recipeId' in target && { recipeId: target.recipeId }), name: member && !member.guest ? member.name : dto.name, message: dto.message, email: member && !member.guest ? member.email : dto.email ?? '', ...(member && !member.guest && { memberId: member._id }), status: 'pending', revision: 0 };
+    const data = { ...filter, targetTitle: target.title, ...('recipeId' in target && { recipeId: target.recipeId }), name: member.name, message: dto.message, memberId: member._id, status: 'pending', revision: 0 };
     try { await this.comments.updateOne(filter, { $setOnInsert: data }, { upsert: true, runValidators: true }); }
     catch (error) { if ((error as { code?: number }).code !== 11000) throw error; }
     return { accepted: true };

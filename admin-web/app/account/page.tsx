@@ -35,12 +35,12 @@ function Account() {
 
   return <div className="admin-section-stack admin-account">
     <section className="admin-panel">
-      <div className="admin-panel-head"><div><h2>مشخصات حساب</h2><p>حسابی که با آن وارد میز کار شده‌ای.</p></div><button className="admin-button admin-button--secondary" onClick={logout} type="button"><AdminIcon name="logout" size={17} />خروج</button></div>
+      <div className="admin-panel-head"><div><h2>مشخصات حساب</h2></div><button className="admin-button admin-button--secondary" onClick={logout} type="button"><AdminIcon name="logout" size={17} />خروج</button></div>
       <dl className="admin-account-details"><div><dt>نام</dt><dd>{user.fullName}</dd></div><div><dt>نقش</dt><dd>{ROLE_LABELS[user.role]}</dd></div>{user.email && <div><dt>ایمیل</dt><dd><bdi>{user.email}</bdi></dd></div>}{user.phone && <div><dt>موبایل</dt><dd><bdi>{user.phone}</bdi></dd></div>}</dl>
     </section>
     {ADMIN_ROLES.includes(user.role) && <ContentKeysSettings />}
     <section className="admin-panel">
-      <div className="admin-panel-head"><div><h2>تغییر رمز عبور</h2><p>رمز فعلی و رمز جدید حساب را وارد کن.</p></div></div>
+      <div className="admin-panel-head"><div><h2>تغییر رمز عبور</h2></div></div>
       <form className="admin-form-grid" method="post" onSubmit={updatePassword}>
         <label className="admin-field"><span>رمز فعلی</span><input className="admin-input" name="current-password" type="password" autoComplete="current-password" dir="ltr" value={oldPassword} onChange={e => setOldPassword(e.target.value)} required /></label>
         <label className="admin-field"><span>رمز جدید</span><input className="admin-input" name="new-password" type="password" autoComplete="new-password" dir="ltr" value={newPassword} onChange={e => setNewPassword(e.target.value)} minLength={6} required /></label>
@@ -54,5 +54,5 @@ function Account() {
 }
 
 export default function AccountPage() {
-  return <AppShell title="حساب کاربری" description="مشخصات حساب و تنظیمات ورود به میز کار."><Account /></AppShell>;
+  return <AppShell title="حساب کاربری"><Account /></AppShell>;
 }

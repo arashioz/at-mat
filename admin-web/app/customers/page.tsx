@@ -97,5 +97,5 @@ function Customers() {
 }
 
 export default function CustomersPage() {
-  return <AppShell title="مشتریان" eyebrow="عملیات" description="ثبت و مشاهدهٔ اطلاعات مشتریان ات‌مت."><Customers /></AppShell>;
+  return <AppShell title="مشتریان"><Customers /></AppShell>;
 }

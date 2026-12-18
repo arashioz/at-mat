@@ -4,14 +4,21 @@ const mix = (from: number, to: number, progress: number) => from + (to - from) *
 const fullTurn = 360;
 
 export function coastPose(progress: number) {
-  const travel = clamp(progress / .82);
+  const travel = clamp(progress);
+  const rollProgress = clamp(travel / .9);
+  const arrival = ease(rollProgress);
   return {
-    arrival: travel + travel ** 2 * (1 - travel),
-    turn: fullTurn * roll(travel),
-    lift: ease(clamp(progress / .88)),
-    title: 1 - ease(clamp((progress - .06) / .38)),
-    stage: ease(clamp((progress - .32) / .50)),
+    travel,
+    arrival,
+    dip: 4 * arrival * (1 - arrival),
+    turn: fullTurn * roll(rollProgress),
+    stage: ease(clamp((travel - .7) / .3)),
   };
+}
+
+export function flavorWaveOffset(progress: number) {
+  if (progress <= 0 || progress >= 1) return 0;
+  return 42 * Math.sin(progress * Math.PI * 2);
 }
 
 /** Bridge scroll updates with a short, refresh-rate-independent decay. */

@@ -11,6 +11,7 @@ import { SalesOutlet } from '../sales-outlets/schemas/sales-outlet.schema';
 import { CollaborationRequest } from '../collaboration/collaboration.schema';
 import { FeaturesService } from '../features/features.service';
 import { StorageService } from '../storage/storage.service';
+import { CampaignsService } from '../campaigns/campaigns.service';
 import { Role } from '../common/enums/role.enum';
 import type { UserDocument } from '../users/schemas/user.schema';
 import type { InsightKey, InsightMetric, OverviewSnapshot, RecentActivity, SectionInsight, WorkPriority } from './insights.contract';
@@ -33,6 +34,7 @@ export class InsightsService {
     @InjectModel(SalesOutlet.name) private outlets: Model<SalesOutlet>,
     @InjectModel(CollaborationRequest.name) private collaborations: Model<CollaborationRequest>,
     private recipes: RecipesService, private features: FeaturesService, private storage: StorageService,
+    private campaigns: CampaignsService,
   ) {}
   async snapshot(user: UserDocument, only?: InsightKey): Promise<OverviewSnapshot> {
     const admin = [Role.ADMIN, Role.SUPER_ADMIN].includes(user.role);
@@ -43,6 +45,13 @@ export class InsightsService {
     const section = (key: InsightKey, title: string, metrics: InsightMetric[], samples = 0, hint?: string): SectionInsight => ({ key, title, href: `/${key}`, metrics, samples, ...(hint && { hint }) });
     const priority = (key: string, title: string, description: string, count: number, href: string, tone: WorkPriority['tone'] = 'attention') => { if (count > 0) priorities.push({ key, title, description, count, href, tone }); };
     if (admin) {
+      add('campaigns', async () => {
+        const { counts } = await this.campaigns.list({});
+        return section('campaigns', 'کمپین‌ها', [
+          metric('active', 'در حال اجرا', counts.active, 'positive'), metric('planned', 'برنامه‌ریزی‌شده', counts.planned),
+          metric('draft', 'پیش‌نویس', counts.draft), metric('completed', 'پایان‌یافته', counts.completed),
+        ]);
+      });
       add('articles', async () => {
         const c = await counts(this.articles, { total: {}, live: { status: 'published', publishedAt: { $lte: new Date() } }, draft: { status: 'draft' }, staged: { status: 'published', draftVersion: { $ne: null } } });
         priority('article-drafts', 'پیش‌نویس‌های مقاله', 'نسخه‌های تازه را مرور کنید.', c.draft, '/articles?status=draft', 'neutral');
@@ -67,9 +76,13 @@ export class InsightsService {
         return section('site-users', 'کاربران سایت', [metric('total', 'عضو', c.total), metric('active', 'حساب فعال', c.active, 'positive'), metric('recent', 'عضو در ۷ روز اخیر', c.recent), metric('blocked', 'حساب غیرفعال', c.blocked)], c.sample, `${c.guests.toLocaleString('fa-IR')} مهمان · ${chats.toLocaleString('fa-IR')} گفتگو · ${favorites.toLocaleString('fa-IR')} علاقه‌مندی`);
       });
       add('collaboration', async () => {
-        const c = await counts(this.collaborations, { total: {}, pending: { reviewed: { $ne: true } }, sales: { kind: 'sales' }, employment: { kind: 'employment' } });
-        priority('collaboration', 'درخواست‌های همکاری تازه', 'درخواست‌های فروش و استخدام را بررسی کنید.', c.pending, '/collaboration?status=new');
-        return section('collaboration', 'درخواست‌های همکاری', [metric('total', 'درخواست', c.total), metric('pending', 'بررسی‌نشده', c.pending, 'attention'), metric('sales', 'نمایندگی فروش', c.sales), metric('employment', 'استخدام', c.employment)]);
+        const c = await counts(this.collaborations, { total: {}, pending: { reviewed: { $ne: true } }, sales: { kind: 'sales' }, employment: { kind: 'employment' }, satisfaction: { kind: 'satisfaction' }, feedback: { kind: 'feedback' } });
+        priority('collaboration', 'فرم‌های تازهٔ سایت', 'درخواست‌ها و بازخوردهای تازه را بررسی کنید.', c.pending, '/collaboration?status=new');
+        return section('collaboration', 'درخواست‌ها و بازخوردها', [
+          metric('total', 'پاسخ ثبت‌شده', c.total), metric('pending', 'بررسی‌نشده', c.pending, 'attention'),
+          metric('sales', 'نمایندگی فروش', c.sales), metric('employment', 'استخدام', c.employment),
+          metric('satisfaction', 'سنجش رضایت', c.satisfaction), metric('feedback', 'انتقادات و پیشنهادات', c.feedback),
+        ]);
       });
       add('library', async () => {
         const images = await this.storage.list();

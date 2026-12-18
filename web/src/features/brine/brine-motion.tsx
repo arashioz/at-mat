@@ -5,7 +5,7 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
 import { INTRO_EVENT } from './can-choreography';
-import { animateBrandEdges, animateCardStack } from './scroll-effects';
+import { animateCardStack } from './scroll-effects';
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
@@ -73,7 +73,6 @@ export function BrineMotion({ children, staticMode = false, className = '', styl
         });
       });
 
-      animateBrandEdges(page);
       return () => {
         window.removeEventListener(INTRO_EVENT, onIntro);
       };

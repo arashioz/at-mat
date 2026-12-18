@@ -11,7 +11,7 @@ const logos = [
   { description: 'atmat-logo-en', title: 'لوگوی انگلیسی' },
 ];
 
-export function BrandIdentity({ assets, onAssets }: { assets: MediaAsset[]; onAssets: () => void }) {
+export function BrandIdentity({ assets }: { assets: MediaAsset[] }) {
   const print = assets.find(asset => asset.description === 'brand-book-color-guide');
   const [background, setBackground] = useState<(typeof brandColors)[number]>(brandColors[1]);
 
@@ -47,6 +47,5 @@ export function BrandIdentity({ assets, onAssets }: { assets: MediaAsset[]; onAs
       </div>
     </section>
     <BrandPalette print={print} />
-    <button type="button" className="brand-download" onClick={onAssets}><AdminIcon name="media" size={17} />رفتن به کتابخانهٔ دارایی‌ها</button>
   </div>;
 }

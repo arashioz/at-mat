@@ -18,7 +18,7 @@ WORKDIR /app/admin-web
 COPY admin-web/package.json admin-web/package-lock.json ./
 RUN npm ci
 
-COPY admin-web/ ./
+COPY --chown=node:node admin-web/ ./
 # admin-web imports shared code, styles and fonts from the sibling web/ and backend/ trees:
 # web/src/{features/editorial,features/brine,features/articles,styles,fonts} and
 # backend/src/{common,recipes,admin-assistant/assistant.contract.ts,insights/insights.contract.ts,kitchen/kitchen.types.ts}.
@@ -30,12 +30,14 @@ COPY backend/src/admin-assistant/assistant.contract.ts /app/backend/src/admin-as
 COPY backend/src/insights/insights.contract.ts /app/backend/src/insights/insights.contract.ts
 COPY backend/src/kitchen/kitchen.types.ts /app/backend/src/kitchen/kitchen.types.ts
 COPY web/src /app/web/src
-RUN npm run build \
- && chown -R node:node /app
+
+# Build as the runtime user so .next is writable without copying up the dependency layer.
+RUN chown node:node /app/admin-web
+USER node
+RUN npm run build
 
 ENV NODE_ENV=production
 
-USER node
 EXPOSE 3001
 
 CMD ["node", "node_modules/next/dist/bin/next", "start", "--hostname", "0.0.0.0", "--port", "3001"]

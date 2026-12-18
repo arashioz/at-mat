@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { listMedia, mediaHref, type MediaAsset } from '../lib/media';
 import { AdminSearch, normalizeQuery } from './AdminForms';
+import { AdminIcon } from './AdminIcon';
 import { useAdminWorkspace } from './AppShell';
 
 const PAGE_SIZE = 24;
@@ -61,32 +62,36 @@ export function CmsMediaPicker({ label, selectedKey, onChoose, onClose }: {
   const filtered = (assets ?? []).filter(asset => normalizeQuery(`${asset.description ?? asset.notes ?? ''} ${asset.originalName} ${asset.key}`).includes(query));
 
   return (
-    <dialog ref={dialog} className="cms-media-dialog" aria-labelledby={id} onClose={onClose}
+    <dialog ref={dialog} className="admin-dialog cms-media-dialog" aria-labelledby={id} onClose={onClose}
       onCancel={event => { if (inFlight.current) event.preventDefault(); }}>
-      <header className="cms-media-dialog-head">
-        <div><h2 id={id}>انتخاب از کتابخانهٔ رسانه</h2><p className="admin-muted">{label}</p></div>
-        <button type="button" className="admin-button admin-button--secondary" disabled={choosing} onClick={() => dialog.current?.close()}>بستن</button>
-      </header>
-      <AdminSearch label="جست‌وجو در تصاویر" value={search} onChange={value => { setSearch(value); setVisible(PAGE_SIZE); }} placeholder="نام فایل یا توضیح تصویر" />
-      {error && <p className="admin-alert admin-alert--error" role="alert">{error}</p>}
-      {loading && <p className="admin-muted" role="status">در حال دریافت تصاویر…</p>}
-      {choosing && <p className="admin-muted" role="status">در حال آماده‌سازی تصویر…</p>}
-      {!loading && assets === null && <button type="button" className="admin-button admin-button--secondary" onClick={() => setAttempt(value => value + 1)}>تلاش دوباره</button>}
-      {!loading && assets !== null && !filtered.length && <p className="admin-empty">تصویری با این جست‌وجو پیدا نشد.</p>}
-      {filtered.length > 0 && (
-        <ul className="cms-media-grid">
-          {filtered.slice(0, visible).map(asset => (
-            <li key={asset.key}>
-              <button type="button" aria-pressed={asset.key === selectedKey} disabled={choosing} onClick={() => void choose(asset)}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={mediaHref(asset.key)} alt="" width="180" height="120" loading="lazy" />
-                <span>{asset.description || asset.notes || asset.originalName}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      {visible < filtered.length && <button type="button" className="admin-button admin-button--secondary" disabled={choosing} onClick={() => setVisible(count => count + PAGE_SIZE)}>تصاویر بیشتر</button>}
+      <div className="cms-media-tools">
+        <header className="cms-media-dialog-head">
+          <div><h2 id={id}>انتخاب از کتابخانهٔ رسانه</h2><p className="admin-muted">{label}</p></div>
+          <button type="button" className="admin-icon-button" aria-label="بستن کتابخانهٔ رسانه" disabled={choosing} onClick={() => dialog.current?.close()}><AdminIcon name="close" /></button>
+        </header>
+        <AdminSearch label="جست‌وجو در تصاویر" value={search} onChange={value => { setSearch(value); setVisible(PAGE_SIZE); }} placeholder="نام فایل یا توضیح تصویر" />
+      </div>
+      <div className="cms-media-results">
+        {error && <p className="admin-alert admin-alert--error" role="alert">{error}</p>}
+        {loading && <p className="admin-muted" role="status">در حال دریافت تصاویر…</p>}
+        {choosing && <p className="admin-muted" role="status">در حال آماده‌سازی تصویر…</p>}
+        {!loading && assets === null && <button type="button" className="admin-button admin-button--secondary" onClick={() => setAttempt(value => value + 1)}>تلاش دوباره</button>}
+        {!loading && assets !== null && !filtered.length && <p className="admin-empty">تصویری با این جست‌وجو پیدا نشد.</p>}
+        {filtered.length > 0 && (
+          <ul className="cms-media-grid">
+            {filtered.slice(0, visible).map(asset => (
+              <li key={asset.key}>
+                <button type="button" aria-pressed={asset.key === selectedKey} disabled={choosing} onClick={() => void choose(asset)}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={mediaHref(asset.key)} alt="" width="180" height="120" loading="lazy" />
+                  <span>{asset.description || asset.notes || asset.originalName}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {visible < filtered.length && <button type="button" className="admin-button admin-button--secondary" disabled={choosing} onClick={() => setVisible(count => count + PAGE_SIZE)}>تصاویر بیشتر</button>}
+      </div>
     </dialog>
   );
 }

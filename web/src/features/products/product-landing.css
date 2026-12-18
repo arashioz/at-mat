@@ -1,9 +1,7 @@
 .b-page {
   --gutter: clamp(1.25rem, 4vw, 4.5rem);
   --radius-xl: clamp(1.75rem, 3.5vw, 3.25rem);
-  --hero-bg:
-    radial-gradient(70% 55% at 50% 64%, var(--hero-glow, #05A8E980), transparent 70%),
-    linear-gradient(180deg, var(--hero-top, #318cd5) 0%, var(--hero-top, var(--brine-blue)) 55%, var(--hero-bottom, #2475b8) 100%);
+  --footer-edge-color: var(--nutrition-color);
   background: var(--brine-blue);
   color: var(--brine-ink);
   font-feature-settings: "ss01";
@@ -45,7 +43,7 @@ html.is-grabbing, html.is-grabbing * { cursor: grabbing; user-select: none; }
   pointer-events: none;
 }
 .b-loader[hidden], .b-page[data-can='poster'] .b-loader { display: none; }
-.b-loader__bg { position: absolute; inset: 0; background: var(--hero-bg); pointer-events: auto; }
+.b-loader__bg { position: absolute; inset: 0; pointer-events: auto; }
 .b-loader__lid {
   position: absolute;
   left: 50%;
@@ -104,8 +102,6 @@ html.is-grabbing, html.is-grabbing * { cursor: grabbing; user-select: none; }
   position: relative;
   min-block-size: max(100svh, 640px);
   overflow: clip;
-  color: var(--hero-ink, var(--brine-foam));
-  background: var(--hero-bg);
 }
 .b-hero__title {
   position: absolute;
@@ -149,28 +145,6 @@ html.is-grabbing, html.is-grabbing * { cursor: grabbing; user-select: none; }
   background: var(--lid) center / 100% 100% no-repeat, #cfd8de;
   box-shadow: inset 0 0 0 2cqw #e4eaee, inset 0 0 0 3.4cqw #9aa8b1;
 }
-/* Notes */
-.b-notes {
-  position: relative;
-  background: var(--brine-ice);
-  padding: clamp(3rem, 8svh, 6rem) var(--gutter) clamp(5rem, 14svh, 9rem);
-}
-.b-notes__row {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  border-block-start: 1px solid rgb(4 30 45 / 0.15);
-}
-.b-note { padding: 2.25rem 0 0; padding-inline-end: 2rem; }
-.b-note + .b-note { padding-inline-start: 2rem; border-inline-start: 1px solid rgb(4 30 45 / 0.15); }
-.b-note__figure { display: flex; align-items: baseline; gap: 0.7rem; }
-.b-note__figure b { font-size: clamp(3.6rem, 7.4vw, 7.6rem); font-weight: 900; line-height: 0.95; color: var(--brine-blue); font-variant-numeric: tabular-nums; }
-.b-note__figure span { font-size: 1.05rem; font-weight: 800; }
-.b-note__text { margin-block-start: 0.85rem; font-size: 1rem; font-weight: 500; color: rgb(4 30 45 / 0.68); }
-.b-notes__small { margin-block-start: 3rem; font-size: 0.85rem; color: rgb(4 30 45 / 0.5); }
-
 /* Recipes */
 .b-recipes {
   position: relative;
@@ -192,6 +166,7 @@ html.is-grabbing, html.is-grabbing * { cursor: grabbing; user-select: none; }
 .b-recipes__head h2 { grid-area: title; font-size: clamp(2.8rem, 6.4vw, 6.8rem); font-weight: 900; line-height: 1; }
 .b-recipes__head h2 .b-mask:last-child { color: var(--brine-blue); }
 .b-recipes__note { grid-area: note; max-inline-size: 16rem; font-size: 0.9rem; color: rgb(4 30 45 / 0.55); padding-block-end: 0.8rem; }
+.b-recipes__preparation { margin-block-start: .55rem; color: var(--brine-ink); font-size: .82rem; font-weight: 650; }
 
 .b-cards {
   position: relative;
@@ -304,8 +279,6 @@ html.is-grabbing, html.is-grabbing * { cursor: grabbing; user-select: none; }
 
   .b-hero__title { inset-block-start: calc(var(--header-h) + 2.5rem); font-size: clamp(2.7rem, 13vw, 5rem); }
   .b-hero__can { top: 61%; inline-size: min(78vw, 46svh); }
-  .b-notes__row { grid-template-columns: 1fr; }
-  .b-note, .b-note + .b-note { padding: 1.75rem 0; border-inline-start: 0; border-block-end: 1px solid rgb(4 30 45 / 0.15); }
   .b-recipes__head { grid-template-columns: 1fr; grid-template-areas: "kicker" "title" "note"; }
   .b-cards { grid-template-columns: 1fr; gap: 3rem; }
   .b-card:nth-child(n) { margin-block-start: 0; }
@@ -336,7 +309,7 @@ html.is-grabbing, html.is-grabbing * { cursor: grabbing; user-select: none; }
 }
 
 /* Shared logo contours at the remaining section transitions. */
-.b-recipes__edge { inset-block-start: -1px; inset-inline: 0; inline-size: 100%; }
+.b-recipes__edge { inset-block-start: -1px; inset-inline: 0; inline-size: 100%; color: var(--brine-ice); }
 
 /* Product facts stay in normal flow; only the visitor changes the active ingredient. */
 .b-detail { position: relative; background: var(--brine-ice); }
@@ -369,26 +342,7 @@ html.is-grabbing, html.is-grabbing * { cursor: grabbing; user-select: none; }
   .b-detail__can { inline-size: min(36vw, 54svh); }
 }
 
-/* The notes field carries the lighter packaging colour for each flavour. */
-.b-notes { background: var(--product-notes, #91c7e3); color: var(--brine-ink); }
-.b-note__figure b { color: var(--brine-deep); }
-.b-note__text { color: var(--brine-ink); font-weight: 400; }
-.b-notes__small { color: var(--brine-deep); }
-.b-recipes__edge { color: var(--product-notes, #91c7e3); }
-
-/* HEX with alpha instead of color-mix(): older mobile browsers dropped the color-mix declaration. */
-.b-page .brine-current {
-  background:
-    radial-gradient(ellipse at 22% 10%, var(--brine-blue-glow, #2d85cd3d), transparent 60%),
-    radial-gradient(ellipse at 55% 48%, transparent 32%, var(--brine-navy-shade, #08243861) 100%);
-}
-
-@media (max-width: 899px), (pointer: coarse) {
-  .b-page .brine-current canvas { display: none; }
-}
-
 .b-loader__count { color: var(--hero-ink, var(--brine-foam)); }
-.b-note__figure b, .b-notes__small { color: var(--brine-navy); }
 
 /* Only the can owns horizontal dragging; vertical touch scrolling stays native. */
 .b-can__interaction { position: absolute; inset: 0 auto auto 0; border-radius: 50%; pointer-events: auto; touch-action: pan-y pinch-zoom; user-select: none; }

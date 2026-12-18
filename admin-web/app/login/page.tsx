@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { BrandEdge } from '../../../web/src/features/brine/brand-edge';
+import { BRAND_TAGLINE_LINES } from '../../../backend/src/common/brand-copy';
 import { AdminIcon } from '../../components/AdminIcon';
 import { BrandLogo, useBrand } from '../../components/Brand';
 import { ApiError, fetchMe, login, TOKEN_KEY } from '../../lib/api';
@@ -52,9 +53,7 @@ export default function LoginPage() {
         <div className="admin-login-brand-copy">
           <a className="admin-login-logo" href={SITE_URL} aria-label="صفحهٔ اصلی ات‌مت"><BrandLogo decorative /></a>
           <div>
-            <p className="admin-kicker"><span /> استودیوی ات‌مت</p>
-            <p className="admin-login-headline">از آشپزخانه<br /><em>تا مجله.</em></p>
-            <p className="admin-login-tagline">میز کار تیم ات‌مت برای مدیریت محتوا و عملیات.</p>
+            <p className="admin-login-headline">{BRAND_TAGLINE_LINES[0]}<br /><em>{BRAND_TAGLINE_LINES[1]}</em></p>
           </div>
         </div>
         <BrandEdge id="atmat-login-edge" className="admin-login-edge" fillBelow />
@@ -64,7 +63,6 @@ export default function LoginPage() {
         <div className="admin-login-inner">
           <p className="admin-login-kicker"><span><AdminIcon name="lock" size={19} /></span> پنل مدیریت ات‌مت</p>
           <h1>ورود به میز کار</h1>
-          <p className="admin-description">با حساب کاربری ات‌مت وارد شوید.</p>
 
           <form className="admin-login-form" method="post" onSubmit={submit} aria-busy={checking || loading}>
             <label className="admin-field">

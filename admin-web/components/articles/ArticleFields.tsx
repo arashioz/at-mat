@@ -3,16 +3,18 @@ import { AdminIcon } from '../AdminIcon';
 import { CmsMediaPicker } from '../CmsMediaPicker';
 import { CmsRelations, CmsTextSettings } from '../CmsEditor';
 import { CmsRows } from '../CmsRows';
+import { ArticleRichText } from './ArticleRichText';
+import { articleLinks } from '../../../backend/src/common/article-format';
 import { articleCopy } from '../../../backend/src/common/content-copy';
 import {
-  articleCategories, formatNumber, productChoices, siteOrigin,
-  type ArticleFields as Fields, type ArticleMediaTarget, type ArticlePhoto, type ArticleSection, type ArticleSummary, type RecipeChoice,
+  articleCategories, articlePhotos, formatNumber, productChoices, siteOrigin,
+  type ArticleFields as Fields, type ArticlePhoto, type ArticleSummary, type RecipeChoice,
 } from '../../lib/articles';
 import { MEDIA_ACCEPT, mediaHref } from '../../lib/media';
 
-type Change = <K extends keyof Fields>(key: K, value: Fields[K]) => void;
+export type Change = <K extends keyof Fields>(key: K, value: Fields[K]) => void;
 type EditorProps = { fields: Fields; change: Change };
-type UploadImage = (slot: ArticleMediaTarget, file: File) => void;
+export type UploadImage = (file: File, slot: 'cover' | 'inline', onReady: (photo: ArticlePhoto) => void) => void;
 
 export function ArticleField({ label, value, onChange, maxLength, rows, dir, hint, placeholder, readOnly }: {
   label: string;
@@ -39,7 +41,7 @@ export function ArticleField({ label, value, onChange, maxLength, rows, dir, hin
 
 function Panel({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
   return (
-    <section className="admin-panel article-edit-panel">
+    <section className="article-edit-panel">
       <div className="article-panel-heading">
         <h3>{title}</h3>
         {description && <p>{description}</p>}
@@ -47,10 +49,6 @@ function Panel({ title, description, children }: { title: string; description?: 
       {children}
     </section>
   );
-}
-
-function editRow<T>(rows: T[], index: number, row: T) {
-  return rows.map((value, i) => i === index ? row : value);
 }
 
 export function ArticleDetails({ fields, change, lockedSlug, isNew }: EditorProps & { lockedSlug: boolean; isNew: boolean }) {
@@ -83,10 +81,9 @@ export function ArticleDetails({ fields, change, lockedSlug, isNew }: EditorProp
   );
 }
 
-export function ArticleIntro({ fields, change }: EditorProps) {
+export function ArticleTakeaways({ fields, change }: EditorProps) {
   return (
-    <Panel title="مقدمه و نکته‌های کلیدی" description="این قسمت پیش از بخش‌های اصلی مقاله نمایش داده می‌شود.">
-      <ArticleField label="مقدمه" maxLength={7000} value={fields.intro} onChange={value => change('intro', value)} rows={5} />
+    <Panel title="نکته‌های کلیدی">
       <ArticleField label="نکته‌های کلیدی" value={fields.takeaways.join('\n')} onChange={value => change('takeaways', value.split('\n'))}
         rows={3} hint="حداکثر ۵ نکته، هر مورد در یک خط" />
       <CmsTextSettings defaults={articleCopy} overrides={fields.pageText} onChange={value => change('pageText', value)}
@@ -95,57 +92,7 @@ export function ArticleIntro({ fields, change }: EditorProps) {
   );
 }
 
-export function ArticleBody({ fields, change, onUpload }: EditorProps & { onUpload: UploadImage }) {
-  function newSection(): ArticleSection {
-    const used = new Set(fields.sections.map(section => section.id));
-    let number = fields.sections.length + 1;
-    while (used.has('section-' + number)) number += 1;
-    return { id: 'section-' + number, title: '', paragraphs: [''] };
-  }
-
-  return (
-    <Panel title="بدنهٔ مقاله" description="برای ویرایش عنوان و پاراگراف‌ها، بخش موردنظر را باز کنید.">
-      <CmsRows title="بخش‌های مقاله" itemLabel="بخش" addLabel="افزودن بخش"
-        items={fields.sections} limit={20} makeItem={newSection} summary={section => section.title}
-        onChange={sections => change('sections', sections)}
-        onRemove={section => {
-          if (fields.bodyImageAfter === section.id) change('bodyImageAfter', '');
-        }}
-        fields={(section, setSection, sectionIndex) => <>
-          <div className="article-field-pair">
-            <ArticleField label="عنوان بخش" maxLength={180} value={section.title} onChange={title => setSection({ ...section, title })} />
-            <ArticleField label="شناسهٔ بخش" maxLength={90} dir="ltr" value={section.id} hint="بخش انتهایی پیوند به این عنوان"
-              onChange={id => {
-                setSection({ ...section, id });
-                if (fields.bodyImageAfter === section.id) change('bodyImageAfter', id);
-              }} />
-          </div>
-          <CmsRows title="پاراگراف‌ها" itemLabel="پاراگراف" addLabel="افزودن پاراگراف"
-            items={section.paragraphs} limit={20} makeItem={() => ''}
-            onChange={paragraphs => setSection({ ...section, paragraphs })}
-            fields={(paragraph, setParagraph, index) => (
-              <ArticleField label={'متن پاراگراف ' + formatNumber(index + 1)} rows={4} maxLength={12000}
-                value={paragraph} onChange={setParagraph} />
-            )}
-          />
-          <details className="cms-text-settings">
-            <summary>تصویر این بخش{section.image ? ' · انتخاب شده' : ''}</summary>
-            <MediaSlot title={section.title || 'تصویر بخش'} photo={section.image}
-              onChange={image => setSection({ ...section, image })}
-              onUpload={file => onUpload({ sectionIndex }, file)} />
-          </details>
-        </>}
-      />
-      <details className="article-writing-help">
-        <summary>راهنمای پیوند و ارجاع در متن</summary>
-        <p>برای پیوند داخلی، عنوان را داخل کروشه و نشانی را داخل پرانتز بنویسید. برای ارجاع به اولین منبع از [۱] استفاده کنید.</p>
-        <code dir="ltr">[عنوان پیوند](/articles/label-reading)</code>
-      </details>
-    </Panel>
-  );
-}
-
-export function ArticleQuestions({ fields, change }: EditorProps) {
+export function ArticleQuestions({ fields, change, disabled }: EditorProps & { disabled: boolean }) {
   return (
     <Panel title="پرسش‌های رایج" description="هر پرسش با پاسخ بازشونده در انتهای متن نمایش داده می‌شود.">
       <CmsRows title="فهرست پرسش‌ها" itemLabel="پرسش" addLabel="افزودن پرسش"
@@ -153,7 +100,7 @@ export function ArticleQuestions({ fields, change }: EditorProps) {
         summary={item => item.question} onChange={items => change('faq', items)}
         fields={(item, setItem) => <>
           <ArticleField label="پرسش" maxLength={300} value={item.question} onChange={question => setItem({ ...item, question })} />
-          <ArticleField label="پاسخ" rows={3} maxLength={3000} value={item.answer} onChange={answer => setItem({ ...item, answer })} />
+          <ArticleRichText label="پاسخ" disabled={disabled} value={item.answer} onChange={answer => setItem({ ...item, answer })} />
         </>}
       />
       <CmsTextSettings defaults={articleCopy} overrides={fields.pageText} onChange={value => change('pageText', value)}
@@ -180,7 +127,7 @@ export function ArticleSources({ fields, change }: EditorProps) {
   );
 }
 
-function MediaSlot({ title, description, photo, onChange, onUpload, defaultCaption = '' }: {
+export function MediaSlot({ title, description, photo, onChange, onUpload, defaultCaption = '' }: {
   title: string;
   description?: string;
   photo?: ArticlePhoto | null;
@@ -225,64 +172,13 @@ function MediaSlot({ title, description, photo, onChange, onUpload, defaultCapti
   );
 }
 
-const mediaSlots = [
-  { id: 'cover', label: 'کاور' },
-  { id: 'bodyImage', label: 'تصویر داخل مقاله' },
-  { id: 'section', label: 'تصاویر بخش‌ها' },
-] as const;
-
-export function ArticleMedia({ fields, change, onUpload }: EditorProps & { onUpload: UploadImage }) {
-  const [location, setLocation] = useState<typeof mediaSlots[number]['id']>('cover');
-  const [selectedSection, setSelectedSection] = useState(0);
-  const sectionIndex = Math.min(selectedSection, fields.sections.length - 1);
-  const section = fields.sections[sectionIndex];
-
-  return (
-    <div className="article-tab-stack">
-      <div className="admin-filter-pills article-filters" role="group" aria-label="جای تصویر در مقاله">
-        {mediaSlots.map(slot => <button key={slot.id} className="at-pill" type="button" aria-pressed={location === slot.id}
-          onClick={() => setLocation(slot.id)}>{slot.label}</button>)}
-      </div>
-      {location === 'cover' && <MediaSlot key="cover" title="تصویر کاور" description="در کارت مجله و بالای صفحهٔ مقاله نمایش داده می‌شود."
-        photo={fields.cover} onChange={photo => change('cover', photo)} onUpload={file => onUpload('cover', file)} />}
-      {location === 'bodyImage' && <>
-        <MediaSlot key="body" title="تصویر داخل مقاله" description="جای نمایش تصویر را در فیلد بعدی انتخاب کنید."
-          photo={fields.bodyImage} defaultCaption={fields.bodyImage ? `${fields.bodyImage.alt} · تصویرسازی` : ''}
-          onChange={photo => change('bodyImage', photo)} onUpload={file => onUpload('bodyImage', file)} />
-        {fields.bodyImage && <Panel title="جای تصویر داخل مقاله">
-          <label className="admin-field">
-            <span>نمایش تصویر پس از</span>
-            <select className="admin-input" value={fields.bodyImageAfter ?? fields.sections[1]?.id ?? ''} onChange={event => change('bodyImageAfter', event.target.value)}>
-              <option value="">مقدمه و نکته‌های کلیدی</option>
-              {fields.sections.map((item, index) => <option key={index} value={item.id}>
-                {item.title || 'بخش ' + formatNumber(index + 1)}
-              </option>)}
-            </select>
-          </label>
-        </Panel>}
-      </>}
-      {location === 'section' && <>
-        <Panel title="تصویر هر بخش">
-          {section ? <label className="admin-field">
-            <span>بخش مقاله</span>
-            <select className="admin-input" value={sectionIndex} onChange={event => setSelectedSection(Number(event.target.value))}>
-              {fields.sections.map((item, index) => <option key={index} value={index}>
-                {item.title || 'بخش ' + formatNumber(index + 1)}{item.image ? ' · تصویر دارد' : ''}
-              </option>)}
-            </select>
-          </label> : <p className="article-field-hint">ابتدا از بدنهٔ مقاله یک بخش اضافه کنید.</p>}
-        </Panel>
-        {section && <MediaSlot key={sectionIndex} title={section.title || 'تصویر بخش'} photo={section.image}
-          onChange={image => change('sections', editRow(fields.sections, sectionIndex, { ...section, image }))}
-          onUpload={file => onUpload({ sectionIndex }, file)} />}
-      </>}
-    </div>
-  );
-}
-
 export function ArticleSeo({ fields, change }: EditorProps) {
+  const links = [fields.intro, ...fields.sections.flatMap(section => section.paragraphs), ...fields.faq.map(item => item.answer)]
+    .flatMap(articleLinks);
+  const photos = articlePhotos(fields);
+  const missingAlt = photos.filter(photo => !photo.alt.trim()).length;
   return (
-      <Panel title="نمایش در جست‌وجو" description="در صورت خالی‌بودن این فیلدها، عنوان و خلاصهٔ مقاله استفاده می‌شوند.">
+      <Panel title="سئو و نمایش در جست‌وجو" description="در صورت خالی‌بودن این فیلدها، عنوان و خلاصهٔ مقاله استفاده می‌شوند.">
         <ArticleField label="عنوان سئو" maxLength={100} value={fields.seoTitle}
           hint={formatNumber(fields.seoTitle.length) + ' از ۱۰۰ نویسه'} onChange={value => change('seoTitle', value)} />
         <ArticleField label="توضیح متا" rows={3} maxLength={200} value={fields.metaDescription}
@@ -293,6 +189,12 @@ export function ArticleSeo({ fields, change }: EditorProps) {
           <strong>{fields.seoTitle || fields.title || 'عنوان مقاله'}</strong>
           <p>{fields.metaDescription || fields.excerpt || 'توضیح مقاله'}</p>
         </div>
+        <dl className="article-seo-stats">
+          <div><dt>تیترهای اصلی بدنه</dt><dd>{formatNumber(fields.sections.filter(section => section.title.trim()).length)}</dd></div>
+          <div><dt>لینک داخلی</dt><dd>{formatNumber(links.filter(href => href.startsWith('/')).length)}</dd></div>
+          <div><dt>لینک بیرونی</dt><dd>{formatNumber(links.filter(href => /^https?:/i.test(href)).length)}</dd></div>
+          <div><dt>تصاویر بدون متن جایگزین</dt><dd>{formatNumber(missingAlt)}</dd></div>
+        </dl>
       </Panel>
   );
 }

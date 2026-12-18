@@ -1,4 +1,4 @@
-export const ASSISTANT_SCOPES = ['all', 'overview', 'products', 'comments', 'members', 'content', 'outlets', 'customers', 'collaboration', 'media', 'brand'] as const;
+export const ASSISTANT_SCOPES = ['all', 'overview', 'products', 'comments', 'members', 'content', 'outlets', 'customers', 'collaboration', 'media', 'brand', 'campaigns'] as const;
 export type AssistantScope = typeof ASSISTANT_SCOPES[number];
 export type AssistantSource = { id: Exclude<AssistantScope, 'all'>; label: string; description: string; href: string };
 export type AssistantCheck = { id: string; label: string; status: 'completed' | 'unavailable'; durationMs: number };

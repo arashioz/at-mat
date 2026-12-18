@@ -1,17 +1,22 @@
 'use client';
 
+<<<<<<< HEAD
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+=======
+import type { ReactNode } from 'react';
+>>>>>>> 454670653c6b3c6935aeab3b188400a358297687
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
-import { ApiError, fetchMe, fetchMyFeatures, ROLE_LABELS, TOKEN_KEY, type AuthUser } from '../lib/api';
-import { SITE_URL } from '../lib/media';
-import { canOpen, isActivePath, NAV_ITEMS, quickNavigation } from '../lib/navigation';
+import { usePathname } from 'next/navigation';
+import { activeNavigationItem, canOpen, NAV_GROUPS } from '../lib/navigation';
 import { AdminIcon } from './AdminIcon';
 import { BrandLogo } from './Brand';
 import { SectionSummary, SECTION_PATHS } from './SectionSummary';
+import { WorkspaceNavigation } from './WorkspaceNavigation';
+import { useAdminSession } from './AdminSession';
 
-type Session = { token: string; user: AuthUser; features: Record<string, boolean> };
+export { useAdminWorkspace } from './AdminSession';
 
+<<<<<<< HEAD
 // Shared across page-level AppShell instances, so client-side navigation keeps the verified session
 // instead of unmounting the workspace and refetching /auth/me and /features/me on every route change.
 // Scroll positions of the navigation lists. Every page renders its own AppShell, so these survive route changes.
@@ -37,9 +42,13 @@ const sections = [
 
 export function AppShell({ title, description, eyebrow, actions, children, hidePageHeading = false }: {
   title: string; description?: string; eyebrow?: string; actions?: ReactNode; children: ReactNode; hidePageHeading?: boolean;
+=======
+export function AppShell({ title, description, actions, children, hidePageHeading = false }: {
+  title: string; description?: string; actions?: ReactNode; children: ReactNode; hidePageHeading?: boolean;
+>>>>>>> 454670653c6b3c6935aeab3b188400a358297687
 }) {
-  const router = useRouter();
   const pathname = usePathname();
+<<<<<<< HEAD
   const [session, setSession] = useState<Session | null>(readCachedSession);
   const [error, setError] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -121,52 +130,40 @@ export function AppShell({ title, description, eyebrow, actions, children, hideP
     localStorage.removeItem(TOKEN_KEY);
     window.dispatchEvent(new Event('atmat:session-expired'));
   }
+=======
+  const { session, error, retry } = useAdminSession();
+>>>>>>> 454670653c6b3c6935aeab3b188400a358297687
 
   if (!session) return (
     <div className="admin-shell" aria-busy={!error}>
-      <aside className="admin-rail" aria-hidden="true">
-        <div className="admin-skel-brand"><span className="admin-skel-line admin-skel-logo" /></div>
-        <div className="admin-skel-nav">{[0, 1, 2, 3, 4, 5].map(index => <span className="admin-skel-line" key={index} />)}</div>
-      </aside>
-      <div className="admin-workspace">
-        <header className="admin-topbar" aria-hidden="true">
-          <span className="admin-skel-line admin-skel-logo" />
-          <span className="admin-skel-line admin-skel-crumb" />
-          <span className="admin-skel-line admin-skel-account" />
-        </header>
-        <main className="admin-main" id="admin-main" tabIndex={-1}>
+      <header className="admin-topbar"><div className="admin-wrap admin-topbar__inner"><BrandLogo /></div></header>
+      <main className="admin-main" id="admin-main" tabIndex={-1}>
+        <div className="admin-content admin-wrap">
           {error ? (
-            <div className="admin-panel admin-empty"><p role="alert">ارتباط با پنل برقرار نشد.</p><button className="admin-button admin-button--primary" type="button" onClick={() => setAttempt(n => n + 1)}>تلاش دوباره</button></div>
+            <div className="admin-panel admin-empty"><p role="alert">ارتباط با پنل برقرار نشد.</p><button className="admin-button admin-button--primary" type="button" onClick={retry}>تلاش دوباره</button></div>
           ) : (
             <>
               <p className="sr-only" role="status">در حال باز کردن میز کار…</p>
-              <div className="admin-page-head" aria-hidden="true"><div><span className="admin-skel-line admin-skel-kicker" /><span className="admin-skel-line admin-skel-title" /></div></div>
-              <div className="admin-skel-cards" aria-hidden="true">{[0, 1, 2, 3].map(index => <span className="admin-skel-line" key={index} />)}</div>
+              <div className="admin-skel-cards" aria-hidden="true">{[0, 1, 2].map(index => <span className="admin-skel-line" key={index} />)}</div>
               <span className="admin-skel-line admin-skel-panel" aria-hidden="true" />
             </>
           )}
-        </main>
-      </div>
+        </div>
+      </main>
     </div>
   );
 
   const { user, features } = session;
-  const items = NAV_ITEMS.filter(item => canOpen(item, user.role, features));
-  const activeItem = NAV_ITEMS.find(item => isActivePath(pathname, item.href));
-  const allowed = !activeItem || canOpen(activeItem, user.role, features);
-  const quickLinks = quickNavigation(user.role, features);
-  const group = sections.find(([id]) => id === activeItem?.group)?.[1];
-
-  const navLinks = (section: (typeof sections)[number][0]) => items.filter(item => item.group === section).map(item => (
-    <Link key={item.href} className="admin-nav-link" href={item.href} title={item.label} aria-current={isActivePath(pathname, item.href) ? 'page' : undefined} onClick={() => { if (pathname === item.href) mobileMenu.current?.close(); }}>
-      <AdminIcon name={item.icon} size={18} /><span>{item.short ?? item.label}</span><span className="admin-nav-indicator" aria-hidden="true" />
-    </Link>
-  ));
+  const active = activeNavigationItem(pathname);
+  const group = NAV_GROUPS.find(item => item.id === active?.group);
+  const allowed = !active || canOpen(active, user.role, features);
+  const section = SECTION_PATHS[pathname];
 
   return (
-    <SessionContext.Provider value={{ ...session, logout }}>
+    <>
       <a className="admin-skip" href="#admin-main">رفتن به محتوای اصلی</a>
       <div className="admin-shell">
+<<<<<<< HEAD
         <aside className="admin-rail" ref={railRef} onScroll={event => { scrollMemory.rail = event.currentTarget.scrollTop; }}>
           <Link className="admin-rail-brand" href="/dashboard" aria-label="پیشخوان ات‌مت">
             <BrandLogo decorative /><span>میز کار ات‌مت</span>
@@ -215,9 +212,36 @@ export function AppShell({ title, description, eyebrow, actions, children, hideP
               })}
             </nav>
             <div className="admin-drawer-footer"><Link className="admin-nav-link" href="/account"><AdminIcon name="account" /><span><bdi>{user.fullName}</bdi><small>{ROLE_LABELS[user.role]}</small></span></Link><a className="admin-nav-link" href={SITE_URL} target="_blank" rel="noreferrer"><AdminIcon name="external" />مشاهدهٔ سایت</a><button className="admin-nav-link" type="button" onClick={logout}><AdminIcon name="logout" />خروج از پنل</button></div>
+=======
+        <header className="admin-topbar">
+          <div className="admin-wrap admin-topbar__inner">
+            <div className="admin-topbar__brand"><BrandLogo decorative /><span>پنل مدیریت</span></div>
+            <div className="admin-topbar__location">
+              {group && <><span>{group.label}</span><AdminIcon name="arrow" size={13} /></>}
+              <strong>{active?.label ?? title}</strong>
+            </div>
+            <Link className="admin-topbar-account" href="/account" aria-label="حساب کاربری" aria-current={pathname === '/account' ? 'page' : undefined}>
+              <span className="admin-avatar" aria-hidden="true"><AdminIcon name="account" size={19} /></span><bdi>{user.fullName}</bdi>
+            </Link>
+>>>>>>> 454670653c6b3c6935aeab3b188400a358297687
           </div>
-        </dialog>
+        </header>
+        <main className="admin-main" id="admin-main" tabIndex={-1}>
+          {hidePageHeading ? <h1 className="sr-only">{title}</h1> : <header className="admin-page-head">
+            <div className="admin-wrap admin-page-head__inner">
+              <div><h1>{title}</h1>{description && <p className="admin-description">{description}</p>}</div>
+              {allowed && (actions || section) && <div className="admin-actions admin-page-head__actions">
+                {section && <SectionSummary key={section} section={section} />}
+                {actions}
+              </div>}
+            </div>
+          </header>}
+          <div className="admin-content admin-wrap">
+            {allowed ? children : <div className="admin-panel admin-empty"><h2>این بخش برای حساب شما در دسترس نیست.</h2><Link className="admin-button admin-button--secondary" href="/dashboard">بازگشت به پیشخوان</Link></div>}
+          </div>
+        </main>
+        <WorkspaceNavigation pathname={pathname} role={user.role} features={features} />
       </div>
-    </SessionContext.Provider>
+    </>
   );
 }

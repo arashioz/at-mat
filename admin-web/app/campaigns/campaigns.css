@@ -1,0 +1,69 @@
+.campaign-workspace, .campaign-editor, .campaign-inventory { display: grid; gap: var(--admin-space); }
+.campaign-rows { border-block: 1px solid var(--admin-line); }
+.campaign-rows > li + li { border-block-start: 1px solid var(--admin-line); }
+.campaign-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr) auto auto;
+  align-items: center; gap: .65rem; min-block-size: 56px; padding: .55rem .4rem;
+  border-radius: .6rem; color: var(--admin-ink);
+}
+.campaign-row:hover { background: var(--at-nav-active); }
+.campaign-row-title, .campaign-row-facts > div, .campaign-detail-facts > div { min-inline-size: 0; }
+.campaign-row-title h2, .campaign-brief h2 { overflow-wrap: anywhere; }
+.campaign-row-title h2 { font-size: .88rem; }
+.campaign-row-title p {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  font-size: .78rem; color: var(--admin-muted); overflow-wrap: anywhere; margin-block-start: .2rem;
+}
+.campaign-row-facts {
+  display: grid; grid-template-columns: 1.25fr 1fr .85fr; gap: .7rem;
+}
+.campaign-row-facts dt, .campaign-detail-facts dt { margin-block-end: .18rem; color: var(--admin-muted); font-size: .75rem; }
+.campaign-row-facts dd { font-size: .8rem; overflow-wrap: anywhere; }
+.campaign-row > svg { color: var(--admin-accent); }
+.campaign-status {
+  display: inline-flex; justify-self: start; width: fit-content; padding: .22rem .55rem;
+  border-radius: .45rem; background: #e9eef0; color: #354f5d; font-size: .76rem; font-weight: 700;
+}
+.campaign-status[data-status='planned'] { background: #f6e9c7; color: #654716; }
+.campaign-status[data-status='active'] { background: #e1efe5; color: #105a40; }
+.campaign-status[data-status='completed'] { background: var(--brine-ice); color: #16465e; }
+.campaign-status[data-status='archived'] { background: var(--admin-paper); color: var(--admin-muted); }
+.campaign-pagination {
+  display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: .65rem;
+  color: var(--admin-muted); font-size: .8rem;
+}
+.campaign-detail { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: start; gap: .9rem; }
+.campaign-detail .admin-panel-head { align-items: start; }
+.campaign-brief h2 { font-size: var(--admin-title-size); margin-block-start: .25rem; }
+.campaign-detail-facts, .campaign-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem 1rem; }
+.campaign-detail-facts dd { overflow-wrap: anywhere; white-space: pre-wrap; font-size: .9rem; }
+.campaign-detail-wide { grid-column: 1 / -1; }
+.campaign-plan > h2 { margin-block-end: .8rem; }
+.campaign-result { border-block-start: 1px solid var(--admin-line); padding-block-start: .9rem; margin-block-start: .9rem; }
+.campaign-result h3 { margin-block-end: .55rem; font-size: .95rem; font-weight: 750; overflow-wrap: anywhere; }
+.campaign-result dd { font-weight: 750; font-variant-numeric: tabular-nums; }
+.campaign-editor { max-inline-size: 58rem; }
+.campaign-form-section legend {
+  padding-inline: .4rem; font-weight: 800; font-size: 1rem; color: var(--admin-ink);
+}
+.campaign-channel-field legend { padding-inline: 0; font-size: .86rem; font-weight: 700; }
+.campaign-channel-field div { display: flex; gap: .35rem .5rem; flex-wrap: wrap; margin-block-start: .3rem; }
+.campaign-channel-field label {
+  display: flex; align-items: center; gap: .45rem; min-block-size: 44px; padding-inline: .65rem;
+  border: 1px solid var(--admin-line); border-radius: .65rem; cursor: pointer; font-size: .84rem;
+}
+.campaign-channel-field label:has(input:checked) { background: var(--at-nav-active); color: var(--admin-accent); border-color: var(--admin-accent); }
+.campaign-channel-field input { inline-size: 1rem; block-size: 1rem; accent-color: var(--admin-accent); }
+.campaign-notice { margin-block-end: .75rem; padding: .58rem .8rem; border-radius: .65rem; color: var(--admin-accent); background: var(--at-nav-active); }
+
+@container admin-content (width < 46rem) {
+  .campaign-row { grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
+  .campaign-row-facts { grid-row: 2; grid-column: 1 / -1; }
+  .campaign-row > svg { display: none; }
+  .campaign-detail { grid-template-columns: minmax(0, 1fr); }
+}
+
+@container admin-content (width < 25rem) {
+  .campaign-row-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .campaign-form-grid { grid-template-columns: minmax(0, 1fr); }
+}

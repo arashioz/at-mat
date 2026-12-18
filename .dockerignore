@@ -2,6 +2,7 @@
 # Keep assets/ and web/src/fonts/ in the context: they are required at build time.
 **/node_modules
 **/.next
+**/.next-dev
 **/dist
 **/*.tsbuildinfo
 **/*.log

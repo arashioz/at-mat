@@ -1,31 +1,24 @@
 :root {
-  --site-nav-bottom: max(.65rem, env(safe-area-inset-bottom));
-  --site-nav-clearance: calc(4.25rem + var(--site-nav-bottom));
+  --site-nav-bottom: max(1.5rem, calc(env(safe-area-inset-bottom, 0px) + .75rem));
+  --site-nav-height: 3.25rem;
+  --site-nav-clearance: calc(var(--site-nav-height) + var(--site-nav-bottom));
 }
 
-/* Shared, bottom-anchored navigation on every public page. */
 .site-nav {
-  --nav-accent: #125a42;
-  --nav-active: #e6efe1;
+  --nav-accent: var(--at-nav-accent);
+  --nav-active: var(--at-nav-active);
+  --nav-pad: .1875rem;
   position: fixed;
   z-index: 50;
   inset-block-end: var(--site-nav-bottom);
   inset-inline: 0;
-  inline-size: min(calc(100% - 1rem), 35rem);
+  inline-size: min(20rem, calc(100% - 1rem));
   margin-inline: auto;
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  align-items: stretch;
-  gap: .2rem;
-  padding: .35rem .45rem;
-  border: 1px solid rgb(255 255 255 / .85);
-  border-radius: 1.35rem;
-  background: rgb(255 253 248 / .96);
-  color: var(--brine-ink);
-  backdrop-filter: blur(16px) saturate(1.25);
-  -webkit-backdrop-filter: blur(16px) saturate(1.25);
-  box-shadow: 0 16px 34px -18px rgb(4 30 45 / .5), 0 2px 8px rgb(4 30 45 / .09);
-  font-feature-settings: 'ss01';
+  grid-template-columns: minmax(0, 1fr) var(--site-nav-height);
+  align-items: center;
+  gap: .5rem;
+  color: var(--at-nav-ink);
   transition: opacity .24s var(--ease-out), translate .24s var(--ease-out), visibility .24s;
 }
 .site-nav[data-at-footer]:not(:has(:focus-visible)) {
@@ -35,108 +28,69 @@
   pointer-events: none;
 }
 html.is-loading .site-nav { visibility: hidden; }
-.site-nav__logo,
-.site-nav__link,
-.site-flavors > summary {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: .3rem;
-  min-block-size: 52px;
-  border-radius: .85rem;
+
+.site-nav__pages, .site-flavors > summary, .site-flavors__panel {
+  block-size: var(--site-nav-height);
+  padding: var(--nav-pad);
+  border: 1px solid var(--at-nav-border);
+  border-radius: 999px;
+  background: var(--at-nav-surface);
+  box-shadow: var(--at-nav-shadow);
+}
+.site-nav__pages, .site-flavors__panel {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+}
+.site-nav a, .site-flavors > summary {
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
 }
 .site-nav__logo img {
   display: block;
-  inline-size: clamp(2.5rem, 11vw, 3.35rem);
-  block-size: 2.35rem;
+  inline-size: 2.5rem;
+  block-size: 1.8rem;
   object-fit: contain;
 }
-.site-nav__link,
-.site-flavors__label {
-  font-size: .83rem;
-  font-weight: 750;
-  line-height: 1.3;
-  white-space: nowrap;
-}
-.site-nav__link svg { flex: none; color: #324e54; }
-.site-nav a:hover, .site-flavors > summary:hover { background: #f2efe6; }
-.site-nav__link[aria-current],
-.site-flavors:is([open], [data-current]) > summary,
-.site-flavors__panel a[aria-current] {
+.site-nav__link svg { inline-size: 1.5rem; block-size: 1.5rem; }
+.site-nav a:hover, .site-flavors > summary:hover { background-color: #f2efe6; }
+.site-nav a[aria-current], .site-flavors:is([open], [data-current]) > summary {
   color: var(--nav-accent);
-  background: var(--nav-active);
-  box-shadow: inset 0 0 0 1px #125a4218;
+  background-color: var(--nav-active);
+  box-shadow: inset 0 0 0 1px rgb(18 90 66 / .24);
 }
-.site-nav__link[aria-current] svg { color: inherit; }
 .site-nav a:active, .site-flavors > summary:active { scale: .97; }
 .site-nav a:focus-visible, .site-flavors > summary:focus-visible {
   outline: 2px solid var(--nav-accent);
   outline-offset: 1px;
 }
 .site-flavors > summary {
-  background: #f2efe6;
+  inline-size: var(--site-nav-height);
   list-style: none;
   cursor: pointer;
 }
 .site-flavors > summary::-webkit-details-marker { display: none; }
-.site-flavors__label { display: inline-flex; align-items: center; gap: .12rem; }
-.site-flavors__chevron { flex: none; transition: rotate .2s; }
-.site-flavors[open] .site-flavors__chevron { rotate: 180deg; }
 .site-flavors__panel {
   position: absolute;
   inset-block-end: calc(100% + .5rem);
   inset-inline: 0;
-  max-block-size: calc(100dvh - var(--site-nav-clearance) - 1rem);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: clamp(.1rem, 1vw, .3rem);
   margin: 0;
-  padding: .5rem;
   list-style: none;
-  background: #fffdf8;
-  border: 1px solid rgb(4 30 45 / .13);
-  border-radius: 1.05rem;
-  box-shadow: 0 14px 32px -12px rgb(4 30 45 / .36);
 }
 .site-flavors:not([open]) .site-flavors__panel { display: none; }
-.site-flavors__panel a {
-  display: grid;
-  justify-items: center;
-  align-content: start;
-  gap: .22rem;
-  block-size: 100%;
-  min-block-size: 44px;
-  padding: .4rem .12rem;
-  border-radius: .65rem;
-  text-align: center;
-  font-size: clamp(.67rem, 2.6vw, .83rem);
-  line-height: 1.4;
-  font-weight: 650;
-  overflow-wrap: anywhere;
-}
+.site-flavors__panel a { block-size: 100%; }
 .site-can {
-  --can-artwork-width: 2.2rem;
-  filter: drop-shadow(0 2px 1px rgb(4 30 45 / .23));
+  --can-artwork-width: 2.25rem;
+  filter: drop-shadow(0 1px 1px rgb(4 30 45 / .22));
 }
-.site-flavors__panel .site-can { --can-artwork-width: 3.25rem; }
 
-.r-site .b-footer { --footer-edge-color: var(--r-paper); }
-.b-footer__edge { inset-block-start: -1px; inset-inline: 0; inline-size: 100%; color: var(--footer-edge-color, var(--brine-cream)); }
+.b-footer__edge { inset-block-start: -1px; inset-inline: 0; inline-size: 100%; color: var(--footer-edge-color, var(--r-paper, var(--brine-cream))); }
 .b-footer__about { margin-block-start: 1rem; max-inline-size: 30rem; font-size: .85rem; color: rgb(244 251 254 / .65); }
 .b-footer__pages a:hover { color: var(--brine-yellow); }
 
-@media (max-width: 599px) {
-  .site-nav { padding: .26rem .3rem; border-radius: 1.2rem; }
-  .site-nav__link, .site-flavors > summary { flex-direction: column; gap: .18rem; }
-  .site-nav__link, .site-flavors__label { font-size: clamp(.7rem, 2.55vw, .82rem); }
-  .site-nav__link svg { inline-size: 19px; block-size: 19px; }
-  .site-flavors > summary .site-can { --can-artwork-width: 1.88rem; }
-  .site-flavors__chevron { inline-size: 10px; block-size: 10px; }
-}
 @media (prefers-reduced-motion: reduce) {
-  .site-nav, .site-flavors__chevron { transition: none; }
+  .site-nav { transition: none; }
   .site-nav[data-at-footer] { translate: none; }
 }
 @media print { .site-nav, .b-footer { display: none !important; } }

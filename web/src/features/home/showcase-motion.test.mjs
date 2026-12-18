@@ -1,36 +1,37 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { coastPose, followScroll, reelPoses } from './showcase-motion.ts';
+import { coastPose, flavorWaveOffset, followScroll, reelPoses } from './showcase-motion.ts';
 
-test('the can starts rolling immediately and stops upright as the introduction becomes fully visible', () => {
+test('the can rolls into the showcase and settles upright', () => {
   const start = coastPose(0);
   assert.equal(start.arrival, 0);
+  assert.equal(start.dip, 0);
   assert.equal(start.turn, 0);
-  assert.equal(start.title, 1);
   assert.ok(coastPose(.002).arrival > 0);
   assert.ok(coastPose(.002).turn > 0);
-  assert.equal(coastPose(.41).turn, 180);
-  const settled = coastPose(.82);
+  assert.equal(coastPose(.45).turn, 180);
+  assert.equal(coastPose(.45).dip, 1);
+  const settled = coastPose(.9);
   assert.equal(settled.arrival, 1);
-  assert.equal(settled.stage, 1);
-  assert.equal(settled.title, 0);
+  assert.equal(settled.dip, 0);
   assert.equal(coastPose(1).arrival, settled.arrival);
   assert.equal(settled.turn, 360);
   assert.equal(coastPose(1).turn, settled.turn);
 });
 
-test('the coast and the can travel in one direction throughout the opening', () => {
+test('the coast travels one full layer and the product caption enters at the end', () => {
   let previous = coastPose(0);
   for (let index = 0; index <= 100; index++) {
-    const pose = coastPose(index / 100);
-    assert.ok(pose.lift >= previous.lift && pose.lift <= 1);
+    const progress = index / 100;
+    const pose = coastPose(progress);
+    assert.equal(pose.travel, progress);
     assert.ok(pose.arrival >= previous.arrival && pose.arrival <= 1);
     assert.ok(pose.turn >= previous.turn && pose.turn <= 360);
     assert.ok(pose.stage >= previous.stage && pose.stage <= 1);
-    assert.ok(pose.title <= previous.title && pose.title >= 0);
+    if (progress <= .7) assert.equal(pose.stage, 0);
     previous = pose;
   }
-  assert.equal(previous.lift, 1);
+  assert.equal(previous.stage, 1);
 });
 
 test('the opening is reversible at identical scroll positions', () => {
@@ -39,6 +40,13 @@ test('the opening is reversible at identical scroll positions', () => {
     coastPose(1 - progress);
     assert.deepEqual(coastPose(progress), a);
   }
+});
+
+test('a rising flavor wave moves in both directions and settles at its original alignment', () => {
+  assert.equal(flavorWaveOffset(0), 0);
+  assert.equal(flavorWaveOffset(.25), 42);
+  assert.equal(flavorWaveOffset(.75), -42);
+  assert.equal(flavorWaveOffset(1), 0);
 });
 
 test('scroll follows the same curve at different refresh rates and settles on the target', () => {

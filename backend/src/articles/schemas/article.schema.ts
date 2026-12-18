@@ -1,9 +1,10 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, Schema as MongoSchema } from 'mongoose';
+import type { ArticleInsert } from '../../common/article-format';
 import type { ArticlePageText } from '../../common/content-copy';
 
 export const ARTICLE_CATEGORIES = ['تغذیه', 'سلامتی', 'هلث فود و سبک زندگی', 'ورزش', 'دنیای آبزیان'] as const;
-export interface ArticleSection { id: string; title: string; paragraphs: string[]; image?: ArticleImage | null }
+export interface ArticleSection { id: string; title: string; paragraphs: string[]; image?: ArticleImage | null; inserts?: ArticleInsert[] }
 export interface ArticleImage { key: string; alt: string; caption?: string }
 export interface ArticleSource { title: string; url: string }
 
@@ -27,7 +28,18 @@ export class Article {
   @Prop({ default: '' }) seoTitle: string;
   @Prop({ default: '' }) metaDescription: string;
   @Prop({
-    type: [{ _id: false, id: String, title: String, paragraphs: [String], image: { type: imageFields, default: undefined } }],
+    type: [{
+      _id: false, id: String, title: String, paragraphs: [String],
+      image: { type: imageFields, default: undefined },
+      inserts: {
+        type: [{
+          _id: false, kind: String, afterParagraph: Number,
+          text: String, photo: { type: imageFields, default: undefined }, caption: String,
+          rows: { type: [{ _id: false, cells: [String] }], default: undefined },
+        }],
+        default: undefined,
+      },
+    }],
     default: [],
   }) sections: ArticleSection[];
   @Prop({ type: [{ _id: false, question: String, answer: String }], default: [] }) faq: { question: string; answer: string }[];

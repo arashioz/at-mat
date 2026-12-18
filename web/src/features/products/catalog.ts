@@ -12,8 +12,8 @@ export const flavors: readonly FlavorDefinition[] = [
   {
     slug: 'brine', label: 'آب‌نمک', metadataTitle: 'تن ماهی در آب‌نمک', mediaPrefix: 'brine', copy: brineCopy,
     theme: {
-      accent: '#2d85cd', deep: '#1a4b6c', navy: '#082438', pale: '#e9f2f8', notes: '#5b8dc0',
-      heroTop: '#318cd5', heroBottom: '#2475b8', heroGlow: '#05A8E980', light: [0.67, 0.95, 1],
+      accent: '#2d85cd', deep: '#1a4b6c', navy: '#082438', pale: '#e9f2f8',
+      heroColor: '#05a8e9', heroText: '#04141f',
     },
   },
   sunflowerFlavor,

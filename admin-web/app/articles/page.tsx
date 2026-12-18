@@ -4,19 +4,21 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { AppShell, useAdminWorkspace } from '../../components/AppShell';
 import { AdminSearch } from '../../components/AdminForms';
 import { AdminIcon } from '../../components/AdminIcon';
-import { CmsEditorToolbar, CmsPublishChecklist, CmsSections, focusCmsPanel, showCmsChecklist } from '../../components/CmsEditor';
+import { AdminCreateButton } from '../../components/AdminCreate';
+import { CmsEditorToolbar, CmsPublishChecklist, showCmsChecklist } from '../../components/CmsEditor';
 import {
-  ArticleBody, ArticleDetails, ArticleIntro, ArticleMedia, ArticleQuestions, ArticleRelations, ArticleSeo, ArticleSources,
+  ArticleDetails, ArticleQuestions, ArticleRelations, ArticleSeo, ArticleSources, ArticleTakeaways, MediaSlot, type UploadImage,
 } from '../../components/articles/ArticleFields';
+import { ArticleProseEditor } from '../../components/articles/ArticleProseEditor';
 import { ArticlePreview } from '../../components/articles/ArticlePreview';
 import { apiFetch } from '../../lib/api';
+import { ARTICLE_INSERT_LIMIT } from '../../../backend/src/common/article-format';
 import { newCmsSlug } from '../../lib/cms';
 import { mediaHref, uploadMedia } from '../../lib/media';
 import {
   articleCategories, articleStatus, articleWordCount, blankArticle, editableArticle,
   formatNumber, normalizeSearch, publishChecklist, siteOrigin, slugPattern,
-  type ArticleFields, type ArticleMediaTarget, type ArticleRecord, type ArticleSummary,
-  type ArticleTab, type RecipeChoice,
+  type ArticleEditTarget, type ArticleFields, type ArticleRecord, type ArticleSummary, type RecipeChoice,
 } from '../../lib/articles';
 import './articles-admin.css';
 
@@ -25,15 +27,13 @@ type Filter = 'all' | 'published' | 'draft' | 'staged';
 type Editor = { saved: ArticleRecord | null; fields: ArticleFields; baseline: ArticleFields };
 const unsavedArticles = new Map<string, Editor>();
 
-const tabs: ReadonlyArray<{ id: ArticleTab; label: string }> = [
-  { id: 'details', label: 'مشخصات' },
-  { id: 'intro', label: 'مقدمه و نکته‌ها' },
+const editTargets: ReadonlyArray<{ id: ArticleEditTarget; label: string }> = [
+  { id: 'details', label: 'اطلاعات مقاله' },
+  { id: 'cover', label: 'تصویر کاور' },
   { id: 'body', label: 'بدنهٔ مقاله' },
-  { id: 'media', label: 'تصاویر' },
+  { id: 'takeaways', label: 'نکته‌های کلیدی' },
   { id: 'faq', label: 'پرسش‌ها' },
   { id: 'sources', label: 'منابع' },
-  { id: 'seo', label: 'سئو' },
-  { id: 'relations', label: 'محتوای مرتبط' },
 ];
 const statuses: ReadonlyArray<{ id: Filter; label: string }> = [
   { id: 'all', label: 'همه' },
@@ -85,12 +85,9 @@ function ArticleArchive({ items, loadState, loadError, busy, onSelect, onRetry, 
             مشاهدهٔ مجله <AdminIcon name="external" size={15} />
           </a>
         </div>
-        <button type="button" className="admin-button admin-button--primary" data-article-open="new"
-          onClick={onNew} disabled={busy || loadState !== 'ready'}>
-          <AdminIcon name="plus" size={17} />مقالهٔ جدید
-        </button>
+        <AdminCreateButton label="مقالهٔ جدید" data-article-open="new" onClick={onNew} disabled={busy || loadState !== 'ready'} />
       </header>
-      <div className="article-library-filters">
+      <div className="admin-filter-toolbar">
         <AdminSearch value={search} onChange={setSearch} label="جست‌وجو در آرشیو" placeholder="عنوان یا نشانی مقاله" />
         <label className="admin-field">
           <span>دسته‌بندی</span>
@@ -99,11 +96,11 @@ function ArticleArchive({ items, loadState, loadError, busy, onSelect, onRetry, 
             {articleCategories.map(name => <option key={name}>{name}</option>)}
           </select>
         </label>
-        <div className="admin-filter-pills article-filters" role="group" aria-label="وضعیت مقاله">
-          {statuses.map(option => (
-            <button key={option.id} type="button" className="at-pill" aria-pressed={status === option.id} onClick={() => setStatus(option.id)}>{option.label}</button>
-          ))}
-        </div>
+      </div>
+      <div className="admin-tag-strip" role="group" aria-label="وضعیت مقاله">
+        {statuses.map(option => (
+          <button key={option.id} type="button" className="admin-tag" aria-pressed={status === option.id} onClick={() => setStatus(option.id)}>{option.label}</button>
+        ))}
       </div>
       {loadState === 'loading' && <p role="status" className="article-library-message">در حال دریافت مقالات…</p>}
       {loadState === 'error' && (
@@ -150,7 +147,6 @@ function ArticleWorkspace() {
   const [recipes, setRecipes] = useState<RecipeChoice[]>([]);
   const [editor, setEditor] = useState<Editor | null>(null);
   const [recovery, setRecovery] = useState(() => unsavedArticles.get(user._id));
-  const [tab, setTab] = useState<ArticleTab>('details');
   const [preview, setPreview] = useState(false);
   const [loadState, setLoadState] = useState<LoadState>('loading');
   const [recipeState, setRecipeState] = useState<LoadState>('idle');
@@ -162,13 +158,14 @@ function ArticleWorkspace() {
   const editorHeading = useRef<HTMLHeadingElement>(null);
   const requirements = useRef<HTMLDetailsElement>(null);
   const archive = useRef<HTMLElement>(null);
-  const panel = useRef<HTMLDivElement>(null);
+  const contentForm = useRef<HTMLElement>(null);
   const lastOpened = useRef<string | null>(null);
   const suggestedSlug = useRef('');
   const handledIntent = useRef(false);
   const dirty = editor !== null && JSON.stringify(editor.fields) !== JSON.stringify(editor.baseline);
   const record = editor?.saved;
   const fields = editor?.fields;
+  const editing = !!fields;
   const words = fields ? articleWordCount(fields) : 0;
   const editingKey = editor ? record?._id ?? 'new' : null;
 
@@ -268,23 +265,32 @@ function ArticleWorkspace() {
   }, [token]);
 
   useEffect(() => {
-    if ((tab === 'relations' || preview) && recipeState === 'idle') void loadRecipes();
-  }, [tab, preview, recipeState, loadRecipes]);
+    if (editing && recipeState === 'idle') void loadRecipes();
+  }, [editing, recipeState, loadRecipes]);
 
   function canClose() {
     return !inFlight.current && ((!dirty && !recovery) || window.confirm('تغییرات ذخیره نشده‌اند. ویرایش این مقاله کنار گذاشته شود؟'));
   }
 
   function change<K extends keyof ArticleFields>(key: K, value: ArticleFields[K]) {
-    setEditor(previous => previous && { ...previous, fields: { ...previous.fields, [key]: value } });
+    patchFields({ [key]: value });
+  }
+
+  function patchFields(changes: Partial<ArticleFields>) {
+    setEditor(previous => previous && { ...previous, fields: { ...previous.fields, ...changes } });
     setError('');
     setNotice('');
   }
 
-  function goToSection(section: ArticleTab) {
-    setTab(section);
+  function goToSection(section: ArticleEditTarget) {
     setPreview(false);
-    focusCmsPanel(panel);
+    requestAnimationFrame(() => {
+      const field = contentForm.current?.querySelector<HTMLElement>('[data-article-edit="' + section + '"]');
+      const details = field?.querySelector('details');
+      if (section === 'cover' && details) details.open = true;
+      field?.focus({ preventScroll: true });
+      field?.scrollIntoView({ block: 'start' });
+    });
   }
 
   function openEditor(saved: ArticleRecord | null) {
@@ -292,7 +298,6 @@ function ArticleWorkspace() {
     lastOpened.current = saved?._id ?? 'new';
     suggestedSlug.current = '';
     setEditor(editorFor(saved));
-    setTab('details');
     setPreview(false);
     if (requirements.current) requirements.current.open = false;
     setError('');
@@ -345,8 +350,23 @@ function ArticleWorkspace() {
       return 'تا ۱۰ برچسب و برای هر برچسب تا ۶۰ نویسه وارد کنید.';
     }
     if (payload.takeaways.length > 5 || payload.takeaways.some(takeaway => takeaway.length > 350)) {
-      goToSection('intro');
+      goToSection('takeaways');
       return 'تا ۵ نکتهٔ کلیدی و برای هر نکته تا ۳۵۰ نویسه وارد کنید.';
+    }
+    if (payload.intro.length > 7000 || payload.sections.some(section => section.paragraphs.some(text => text.length > 12000))
+      || payload.faq.some(item => item.answer.length > 3000)) {
+      goToSection('body');
+      return 'متن یکی از بلوک‌ها طولانی است. مقدمه را تا ۷۰۰۰، پاسخ‌ها را تا ۳۰۰۰ و هر پاراگراف را تا ۱۲۰۰۰ نویسه کوتاه کنید.';
+    }
+    if (payload.sections.length > 20 || payload.sections.some(section => section.paragraphs.length > 20 || (section.inserts?.length ?? 0) > ARTICLE_INSERT_LIMIT)) {
+      goToSection('body');
+      return 'تا ۲۰ تیتر اصلی و در هر بخش تا ۲۰ پاراگراف و ۲۰ بلوک تکمیلی قرار دهید.';
+    }
+    if (payload.sections.some(section => section.title.length > 180 || section.inserts?.some(insert =>
+      insert.kind === 'heading' ? insert.text.length > 180 : insert.kind === 'table' &&
+      (insert.caption.length > 240 || insert.rows.some(row => row.cells.some(cell => cell.length > 500)))))) {
+      goToSection('body');
+      return 'تیترها را تا ۱۸۰، عنوان جدول را تا ۲۴۰ و متن هر سلول را تا ۵۰۰ نویسه کوتاه کنید.';
     }
     const ids = payload.sections.map(section => section.id);
     if (ids.some(id => !slugPattern.test(id)) || new Set(ids).size !== ids.length) {
@@ -354,7 +374,7 @@ function ArticleWorkspace() {
       return 'برای هر بخش یک شناسهٔ انگلیسی یکتا وارد کنید.';
     }
     if (payload.bodyImage && payload.bodyImageAfter && !ids.includes(payload.bodyImageAfter)) {
-      goToSection('media');
+      goToSection('body');
       return 'محل نمایش تصویر داخل مقاله را دوباره انتخاب کنید.';
     }
   }
@@ -431,21 +451,14 @@ function ArticleWorkspace() {
     });
   }
 
-  function upload(slot: ArticleMediaTarget, file: File) {
+  const upload: UploadImage = (file, slot, onReady) => {
     if (!fields) return;
     void perform(async () => {
-      const slotName = typeof slot === 'string' ? slot : `section-${slot.sectionIndex + 1}`;
-      const asset = await uploadMedia(token, file, 'general', ['article', fields.slug || 'draft', slotName].join('-'));
-      const image = { key: asset.key, alt: '' };
-      if (typeof slot === 'string') {
-        change(slot, image);
-      } else {
-        change('sections', fields.sections.map((section, index) =>
-          index === slot.sectionIndex ? { ...section, image } : section));
-      }
+      const asset = await uploadMedia(token, file, 'general', ['article', fields.slug || 'draft', slot].join('-'));
+      onReady({ key: asset.key, alt: '' });
       setNotice('تصویر به مخزن اضافه شد. متن جایگزین آن را بنویسید و پیش‌نویس را ذخیره کنید.');
     });
-  }
+  };
 
   function addArticle() {
     if (canClose()) openEditor(null);
@@ -461,7 +474,6 @@ function ArticleWorkspace() {
               lastOpened.current = recovery.saved?._id ?? 'new';
               setEditor(recovery);
               setRecovery(undefined);
-              setTab('details');
               setPreview(false);
             }}>ادامهٔ ویرایش</button>
             <button type="button" className="admin-button admin-button--danger" disabled={busy} onClick={() => {
@@ -508,20 +520,30 @@ function ArticleWorkspace() {
             </header>
 
             <fieldset className="article-editor-controls" disabled={busy}>
-              <CmsPublishChecklist issues={publishChecklist(fields, words, !record)} sections={tabs} detailsRef={requirements} onSelect={goToSection} />
-              <div hidden={preview}>
-                <CmsSections sections={tabs} current={tab} onSelect={setTab} label="بخش‌های ویرایشگر مقاله" panel={panel} disabled={busy}>
-                  {tab === 'details' && <ArticleDetails fields={fields} change={change} lockedSlug={!!record?.publishedAt} isNew={!record} />}
-                  {tab === 'intro' && <ArticleIntro fields={fields} change={change} />}
-                  {tab === 'body' && <ArticleBody fields={fields} change={change} onUpload={upload} />}
-                  {tab === 'media' && <ArticleMedia fields={fields} change={change} onUpload={upload} />}
-                  {tab === 'faq' && <ArticleQuestions fields={fields} change={change} />}
-                  {tab === 'sources' && <ArticleSources fields={fields} change={change} />}
-                  {tab === 'seo' && <ArticleSeo fields={fields} change={change} />}
-                  {tab === 'relations' && <ArticleRelations fields={fields} change={change} articles={items} recipes={recipes}
-                    recipeStatus={recipeState} onRetryRecipes={() => void loadRecipes()} />}
-                </CmsSections>
-              </div>
+              <CmsPublishChecklist issues={publishChecklist(fields, words, !record)} sections={editTargets} detailsRef={requirements} onSelect={goToSection} />
+              <section className="admin-panel article-content-form" aria-label="ویرایش مقاله" ref={contentForm} hidden={preview}>
+                <div data-article-edit="details" tabIndex={-1}>
+                  <ArticleDetails fields={fields} change={change} lockedSlug={!!record?.publishedAt} isNew={!record} />
+                </div>
+                <div data-article-edit="cover" tabIndex={-1}>
+                  <details className="article-cover-settings">
+                    <summary><AdminIcon name="media" size={17} /> {fields.cover ? 'ویرایش تصویر کاور' : 'افزودن تصویر کاور'}</summary>
+                    <MediaSlot title="تصویر کاور" photo={fields.cover} onChange={photo => change('cover', photo)}
+                      onUpload={file => upload(file, 'cover', photo => change('cover', photo))} />
+                  </details>
+                </div>
+                <div data-article-edit="body" tabIndex={-1}>
+                  <ArticleProseEditor key={editingKey} disabled={busy} upload={upload} onChange={patchFields} value={{
+                    intro: fields.intro, sections: fields.sections, bodyImage: fields.bodyImage, bodyImageAfter: fields.bodyImageAfter,
+                  }} />
+                </div>
+                <div data-article-edit="takeaways" tabIndex={-1}><ArticleTakeaways fields={fields} change={change} /></div>
+                <div data-article-edit="faq" tabIndex={-1}><ArticleQuestions fields={fields} change={change} disabled={busy} /></div>
+                <div data-article-edit="sources" tabIndex={-1}><ArticleSources fields={fields} change={change} /></div>
+                <div><ArticleSeo fields={fields} change={change} /></div>
+                <div><ArticleRelations fields={fields} change={change} articles={items} recipes={recipes}
+                  recipeStatus={recipeState} onRetryRecipes={() => void loadRecipes()} /></div>
+              </section>
               {preview && <ArticlePreview fields={fields} words={words} articles={items} recipes={recipes} />}
               {record && (
                 <details className="cms-manage">

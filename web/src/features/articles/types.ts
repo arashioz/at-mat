@@ -1,5 +1,7 @@
 import type { ArticlePageText } from '../../../../backend/src/common/content-copy';
 
+import type { ArticleInsert } from '../../../../backend/src/common/article-format';
+
 export const articleCategories = ['تغذیه', 'سلامتی', 'هلث فود و سبک زندگی', 'ورزش', 'دنیای آبزیان'];
 export interface ArticlePhoto { key: string; url: string; alt: string; width: number; height: number; caption?: string }
 export interface ArticleCardData {
@@ -8,7 +10,7 @@ export interface ArticleCardData {
   publishedAt: string; updatedAt: string; relatedArticleSlugs: string[]; relatedRecipeSlugs: string[]; productSlugs: string[];
 }
 export interface Article extends ArticleCardData {
-  intro: string; sections: { id: string; title: string; paragraphs: string[]; image?: ArticlePhoto | null }[];
+  intro: string; sections: { id: string; title: string; paragraphs: string[]; image?: ArticlePhoto | null; inserts?: ArticleInsert<ArticlePhoto>[] }[];
   takeaways: string[]; bodyImage: ArticlePhoto | null;
   bodyImageAfter?: string; pageText?: ArticlePageText;
   faq: { question: string; answer: string }[]; sources: { title: string; url: string }[];

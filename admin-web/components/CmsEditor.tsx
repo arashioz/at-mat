@@ -24,7 +24,6 @@ export function CmsSections<Id extends string>({ sections, current, onSelect, la
   const index = sections.findIndex(section => section.id === current);
   const previous = sections[index - 1];
   const next = sections[index + 1];
-  const progress = `${faCount(index + 1)} از ${faCount(sections.length)}`;
   useEffect(() => {
     const active = nav.current?.querySelector<HTMLElement>('[aria-pressed="true"]');
     if (active && nav.current) {
@@ -44,7 +43,6 @@ export function CmsSections<Id extends string>({ sections, current, onSelect, la
   return (
     <div className="cms-editor-layout">
       <nav className="cms-section-nav" aria-label={label} ref={nav}>
-        <p>بخش‌های ویرایش <small>{progress}</small></p>
         <div className="cms-section-links">
           {sections.map(section => (
             <button key={section.id} type="button" aria-controls={contentId} aria-pressed={current === section.id}

@@ -4,33 +4,27 @@ import Link from 'next/link';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { BrandEdge } from '@/features/brine/brand-edge';
 import type { BrineImage } from '@/features/brine/types';
-import type { FlavorTheme } from '@/features/products/types';
+import { setBrandEdgeOffset } from '@/features/site/brand-edge-motion';
+import { BRAND_TAGLINE_LINES } from '../../../../backend/src/common/brand-copy';
 import { CanLid } from './can-lid';
-import { ShowcaseDoodles, showcaseColor, showcasePalette } from './showcase-doodles';
-import { clamp, coastPose, ease, followScroll, reelPoses, roll } from './showcase-motion';
+import { clamp, coastPose, ease, flavorWaveOffset, followScroll, reelPoses, roll } from './showcase-motion';
 import './home-hero.css';
 
 export interface HomeHeroFlavor {
   slug: string;
   label: string;
   name: string;
-  headline: readonly string[];
-  netWeight: string;
-  drainedWeight?: string;
+  note?: string;
   lid: BrineImage;
-  artwork?: BrineImage;
-  theme: Pick<FlavorTheme, 'pale'>;
+  heroStyle: CSSProperties;
 }
 
 // Mixkit Stock Video Free License: https://mixkit.co/free-stock-video/waves-coming-to-the-beach-5016/
 const coastClip = '/media/branding/atmat-home-coast.mp4';
 const stillPreference = '(prefers-reduced-motion: reduce), (max-height: 520px)';
 const sceneProperties = [
-  '--arrival', '--coast-lift', '--title-opacity', '--stage-enter',
+  '--arrival', '--can-dip', '--coast-travel', '--stage-enter',
   '--exchange', '--copy-out', '--copy-in', '--exit',
-];
-const sceneAttributes = [
-  'data-animated', 'data-coast-past', 'data-title-past', 'data-stage-visible',
 ];
 
 function setMotionStyle(node: HTMLElement, property: string, value: string) {
@@ -49,11 +43,12 @@ function StillFlavors({ flavors, staticMode }: { flavors: HomeHeroFlavor[]; stat
         <h2 id="home-flavor-title">طعم‌های ات‌مت</h2>
         <ul>
           {flavors.map(flavor => (
-            <li key={flavor.slug} style={{ '--flavor-color': showcaseColor(flavor.slug), '--flavor-ink': flavor.theme.pale } as CSSProperties}>
+            <li key={flavor.slug} className="flavor-surface" style={flavor.heroStyle}>
               <Link href={flavorHref(flavor.slug, staticMode)} prefetch={false} aria-label={'مشاهدهٔ ' + flavor.name}>
                 <div className="home-hero__still-lid"><CanLid image={flavor.lid} /></div>
                 <h3>{flavor.label}</h3>
               </Link>
+              {flavor.note && <p className="home-hero__still-note">{flavor.note}</p>}
             </li>
           ))}
         </ul>
@@ -62,17 +57,16 @@ function StillFlavors({ flavors, staticMode }: { flavors: HomeHeroFlavor[]; stat
   );
 }
 
-export function HomeHero({ flavors, logo, coast, staticMode }: {
-  flavors: HomeHeroFlavor[]; logo: BrineImage; coast?: BrineImage; staticMode: boolean;
+export function HomeHero({ flavors, coast, staticMode }: {
+  flavors: HomeHeroFlavor[]; coast?: BrineImage; staticMode: boolean;
 }) {
   const section = useRef<HTMLElement>(null);
   const scene = useRef<HTMLDivElement>(null);
   const coastLength = useRef<HTMLDivElement>(null);
   const flavorLength = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
-  const [artChapter, setArtChapter] = useState(-1);
-  const [onCoast, setOnCoast] = useState(true);
   const [videoAvailable, setVideoAvailable] = useState(true);
+  const [videoStarted, setVideoStarted] = useState(false);
   const first = flavors[0];
 
   useEffect(() => {
@@ -86,6 +80,7 @@ export function HomeHero({ flavors, logo, coast, staticMode }: {
     const cans = [...frame.querySelectorAll<HTMLAnchorElement>('[data-reel-slot]')];
     const captions = [...frame.querySelectorAll<HTMLElement>('[data-flavor-caption]')];
     const panels = [...frame.querySelectorAll<HTMLElement>('[data-flavor-panel]')];
+    const flavorWaves = [...frame.querySelectorAll('.home-hero__flavor-edge pattern')];
     const count = flavors.length;
     const measure = () => {
       const width = frame.clientWidth;
@@ -103,8 +98,6 @@ export function HomeHero({ flavors, logo, coast, staticMode }: {
     let lastFrameTime: number | undefined;
     let lastChapter = -1;
     let lastCaption = -1;
-    let lastArtChapter = -1;
-    let wasOnCoast = true;
     let sizeChanged = true;
     let metrics: ReturnType<typeof measure>;
 
@@ -120,8 +113,8 @@ export function HomeHero({ flavors, logo, coast, staticMode }: {
       const release = metrics.coast + metrics.flavor * count;
       const exitStart = release - metrics.closing * .08;
       const target = Math.max(0, Math.min(exitStart + metrics.closing, window.scrollY - metrics.top));
-      // Keep direct navigation and the sticky scene's release aligned with native scroll.
-      const scroll = lastScroll === undefined || target >= release || Math.abs(target - lastScroll) > metrics.flavor * 2
+      // The coast and the sticky scene's release track native scroll directly.
+      const scroll = lastScroll === undefined || target <= metrics.coast || target >= release || Math.abs(target - lastScroll) > metrics.flavor * 2
         ? target
         : followScroll(lastScroll, target, lastFrameTime === undefined ? 1000 / 60 : time - lastFrameTime);
       lastFrameTime = scroll === target ? undefined : time;
@@ -139,26 +132,23 @@ export function HomeHero({ flavors, logo, coast, staticMode }: {
       // Keep the last can moving while the scene unpins and the story enters below it.
       const exitProgress = clamp((scroll - exitStart) / metrics.closing);
       const leaving = exitProgress ** 1.6;
-      const copySwitch = .5;
-      const copyOut = 1 - ease(clamp((exchange - .14) / (copySwitch - .14)));
-      const copyIn = ease(clamp((exchange - copySwitch) / .32));
-      const caption = exchange < copySwitch ? chapter : next;
+      // Keep copy in the upper part of its own panel, clear of the rolling cans.
+      const copyOut = 1 - ease(clamp((exchange - .25) / .31));
+      const copyIn = ease(clamp((exchange - .87) / .13));
       const poses = reelPoses({
         chapter, exchange, leaving, entry: introPose.stage,
         count, width: metrics.width, diameter: metrics.diameter,
       });
 
       setMotionStyle(frame, '--arrival', String(introPose.arrival));
-      setMotionStyle(frame, '--coast-lift', String(introPose.lift));
-      setMotionStyle(frame, '--title-opacity', String(introPose.title));
+      setMotionStyle(frame, '--can-dip', String(introPose.dip));
+      setMotionStyle(frame, '--coast-travel', String(introPose.travel));
       setMotionStyle(frame, '--stage-enter', String(introPose.stage));
       setMotionStyle(frame, '--exchange', String(exchange));
+      if (next !== chapter) setBrandEdgeOffset(flavorWaves[next], flavorWaveOffset(exchange));
       setMotionStyle(frame, '--copy-out', String(copyOut));
       setMotionStyle(frame, '--copy-in', String(copyIn));
       setMotionStyle(frame, '--exit', String(ease(clamp((exitProgress - .13) / .87))));
-      root.toggleAttribute('data-coast-past', introPose.lift === 1);
-      root.toggleAttribute('data-title-past', introPose.title === 0);
-      root.toggleAttribute('data-stage-visible', introPose.stage > 0 && exitProgress < 1);
 
       for (const [index, node] of cans.entries()) {
         const pose = poses.get(index);
@@ -172,32 +162,21 @@ export function HomeHero({ flavors, logo, coast, staticMode }: {
         setMotionStyle(node, '--reel-size', String(pose.size));
         setMotionStyle(node, '--reel-opacity', String(pose.opacity));
       }
-
       if (chapter !== lastChapter) {
         lastChapter = chapter;
-        for (const group of [captions, panels]) {
-          group.forEach((node, index) => {
-            node.toggleAttribute('data-from', index === chapter);
-            node.toggleAttribute('data-to', index === next && chapter !== next);
-          });
-        }
+        panels.forEach((node, index) => {
+          node.toggleAttribute('data-from', index === chapter);
+          node.toggleAttribute('data-to', index === next && chapter !== next);
+        });
       }
-      const visibleCaption = introPose.stage > 0 && exitProgress < 1 ? caption : -1;
+      const visibleCaption = introPose.stage > 0 && exitProgress < 1
+        ? copyOut > 0 ? chapter : copyIn > 0 ? next : -1
+        : -1;
       if (visibleCaption !== lastCaption) {
         lastCaption = visibleCaption;
         captions.forEach((node, index) => node.setAttribute('aria-hidden', String(index !== visibleCaption)));
       }
 
-      if (introPose.stage > 0 && chapter !== lastArtChapter) {
-        lastArtChapter = chapter;
-        setArtChapter(chapter);
-      }
-
-      const coastInView = opening < .06;
-      if (wasOnCoast !== coastInView) {
-        wasOnCoast = coastInView;
-        setOnCoast(coastInView);
-      }
     }
 
     const schedule = () => {
@@ -212,16 +191,17 @@ export function HomeHero({ flavors, logo, coast, staticMode }: {
       animationFrame = 0;
       resize.disconnect();
       window.removeEventListener('scroll', schedule);
-      sceneAttributes.forEach(attribute => root.removeAttribute(attribute));
+      delete root.dataset.animated;
       sceneProperties.forEach(property => frame.style.removeProperty(property));
       for (const node of cans) {
         delete node.dataset.onReel;
         node.removeAttribute('style');
       }
-      for (const node of [...captions, ...panels]) {
+      for (const node of panels) {
         delete node.dataset.from;
         delete node.dataset.to;
       }
+      flavorWaves.forEach(pattern => pattern.removeAttribute('patternTransform'));
       for (const node of captions) node.setAttribute('aria-hidden', 'true');
       lastChapter = -1;
       lastCaption = -1;
@@ -250,10 +230,6 @@ export function HomeHero({ flavors, logo, coast, staticMode }: {
   useEffect(() => {
     const clip = video.current;
     if (!clip || !videoAvailable || staticMode) return;
-    if (!onCoast) {
-      clip.pause();
-      return;
-    }
 
     const preference = window.matchMedia(stillPreference);
     let visible = false;
@@ -269,9 +245,9 @@ export function HomeHero({ flavors, logo, coast, staticMode }: {
       }
     };
     const observer = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
+      visible = entry.intersectionRatio >= .15;
       sync();
-    });
+    }, { threshold: .15 });
     observer.observe(clip);
     preference.addEventListener('change', sync);
     return () => {
@@ -280,39 +256,34 @@ export function HomeHero({ flavors, logo, coast, staticMode }: {
       window.clearTimeout(stopVideo);
       clip.pause();
     };
-  }, [onCoast, staticMode, videoAvailable]);
+  }, [staticMode, videoAvailable]);
 
   return (
     <section id="products" className="home-hero" ref={section} aria-labelledby="home-title" data-static={staticMode || undefined}
-      style={{ '--coast-floor': showcaseColor(first.slug), '--flavor-count': flavors.length } as CSSProperties}>
+      style={{ ...first.heroStyle, '--flavor-count': flavors.length } as CSSProperties}>
       <div className="home-hero__scene" ref={scene}>
-        <div className="home-hero__coast" aria-hidden="true">
+        <div className="home-hero__coast">
           {coast && <img className="home-hero__sea" src={coast.url} width={coast.width} height={coast.height} alt="" fetchPriority="high" />}
           {!staticMode && videoAvailable && (
             <video className="home-hero__video" ref={video} src={coastClip} poster={coast?.url}
               muted playsInline preload="none" aria-hidden="true"
+              data-started={videoStarted || undefined} onPlaying={() => setVideoStarted(true)}
               onError={() => setVideoAvailable(false)} />
           )}
-        </div>
-        <div className="home-hero__coast-band" aria-hidden="true">
           <BrandEdge id="home-coast-edge" className="home-hero__coast-edge" fillBelow />
-        </div>
-        <header className="home-wrap home-hero__masthead">
-          <img src={logo.url} alt={logo.alt} width={logo.width} height={logo.height} />
-          <div className="home-hero__masthead-links">
-            <a className="home-hero__about" href="#brand-story">دربارهٔ ات‌مت</a>
+          <div className="home-wrap home-hero__opening-title">
+            <h1 id="home-title">{BRAND_TAGLINE_LINES.map(line => <span key={line}>{line}</span>)}</h1>
           </div>
-        </header>
-        <div className="home-wrap home-hero__opening-title">
-          <p className="home-hero__product-name">{first.name}</p>
-          <h1 id="home-title">{first.headline.map(line => <span key={line}>{line}</span>)}</h1>
         </div>
 
         {flavors.map((flavor, index) => (
-          <div key={flavor.slug} className="home-hero__flavor-panel" data-flavor-panel={index} data-flavor={flavor.slug}
-            style={showcasePalette(flavor.slug)} aria-hidden="true">
-            {artChapter >= 0 && (index === artChapter || index === artChapter + 1) &&
-              <ShowcaseDoodles slug={flavor.slug} artwork={flavor.artwork} />}
+          <div key={flavor.slug} className="home-hero__flavor-panel flavor-surface" data-flavor-panel={index} data-flavor={flavor.slug}
+            style={flavor.heroStyle}>
+            <BrandEdge id={`home-flavor-edge-${flavor.slug}`} className="home-hero__flavor-edge" motion="section" fillBelow />
+            <div className="home-wrap home-hero__caption" data-flavor-caption={index} aria-hidden="true">
+              <h2>{flavor.label}</h2>
+              <p className="home-hero__description">{flavor.note ?? flavor.name}</p>
+            </div>
           </div>
         ))}
 
@@ -324,16 +295,6 @@ export function HomeHero({ flavors, logo, coast, staticMode }: {
             </Link>
           ))}
         </div>
-
-        {flavors.map((flavor, index) => (
-          <div key={flavor.slug} className="home-wrap home-hero__caption" data-flavor-caption={index}
-            aria-hidden="true" style={{ '--flavor-ink': flavor.theme.pale } as CSSProperties}>
-            <div>
-              <h2>{flavor.label}</h2>
-              <p className="home-hero__description">{flavor.name}</p>
-            </div>
-          </div>
-        ))}
 
         <BrandEdge id="home-hero-edge" className="home-hero__edge" fillBelow />
       </div>

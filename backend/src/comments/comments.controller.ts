@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Header, Headers, Param, Patch, Post, Query, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Header, Headers, Param, Patch, Post, Query, Req, UnauthorizedException, UseGuards } from '@nestjs/common';
 import type { Request } from 'express';
 import { Roles } from '../common/decorators/roles.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
@@ -18,8 +18,9 @@ export class PublicCommentsController {
   @Get() @Header('Cache-Control', 'no-store') list(@Query() query: CommentTargetDto) { return this.comments.listPublic(query); }
   @Post() async submit(@Query() query: CommentTargetDto, @Body() dto: CreateCommentDto, @Headers('authorization') header: string | undefined, @Req() req: Request) {
     await this.auth.rate(`comment-ip:${req.ip}`, 100);
-    const member = header ? await this.auth.require(header) : null;
-    if (member) await this.auth.rate(`comment-member:${member._id}`, 12, 3600);
+    const member = await this.auth.optional(header);
+    if (!member || member.guest) throw new UnauthorizedException('برای ثبت دیدگاه وارد حسابت شو.');
+    await this.auth.rate(`comment-member:${member._id}`, 12, 3600);
     this.captcha.verify(dto.captchaToken, dto.captchaAnswer);
     return this.comments.submit(query, dto, member);
   }

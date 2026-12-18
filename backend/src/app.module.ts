@@ -20,6 +20,7 @@ import { SiteUsersModule } from './site-users/site-users.module';
 import { CommentsModule } from './comments/comments.module';
 import { InsightsModule } from './insights/insights.module';
 import { AdminAssistantModule } from './admin-assistant/assistant.module';
+import { CampaignsModule } from './campaigns/campaigns.module';
 
 @Module({
   imports: [
@@ -46,6 +47,7 @@ import { AdminAssistantModule } from './admin-assistant/assistant.module';
     CommentsModule,
     InsightsModule,
     AdminAssistantModule,
+    CampaignsModule,
     ContentApiModule,
   ],
   controllers: [AppController],

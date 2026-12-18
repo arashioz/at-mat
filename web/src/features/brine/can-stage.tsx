@@ -4,7 +4,6 @@ import { useRef, type CSSProperties } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useGSAP } from '@gsap/react';
-import { BrineCurrent } from './brine-current';
 import { WeightBadge } from './weight-badge';
 import { buildJourney, INTRO_EVENT, mixPose, topPose, type CanPose, type CanSlot } from './can-choreography';
 import type { CanScene } from './can-scene';
@@ -26,7 +25,7 @@ function slotOf(element: Element | null, offsetY = 0): CanSlot | null {
   return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 + offsetY, d: rect.width };
 }
 
-export function CanStage({ wrap, wrapSmall, lid, staticMode, netWeight, lightColor }: { netWeight: string; lightColor: readonly [number, number, number]; wrap: BrineImage; wrapSmall: BrineImage; lid: BrineImage; staticMode: boolean }) {
+export function CanStage({ wrap, wrapSmall, lid, staticMode, netWeight }: { netWeight: string; wrap: BrineImage; wrapSmall: BrineImage; lid: BrineImage; staticMode: boolean }) {
   const layer = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const loader = useRef<HTMLDivElement>(null);
@@ -388,7 +387,7 @@ export function CanStage({ wrap, wrapSmall, lid, staticMode, netWeight, lightCol
   return (
     <>
       <div ref={loader} className="b-loader" aria-hidden="true">
-        <div className="b-loader__bg"><BrineCurrent phase="loader" staticMode={staticMode} lightColor={lightColor} /></div>
+        <div className="b-loader__bg flavor-surface" />
         <div className="b-loader__lid" style={{ '--lid': `url("${lid.url}")` } as CSSProperties}>
           <svg className="b-loader__ring b-loader__ui" viewBox="0 0 100 100" aria-hidden="true">
             <circle className="b-loader__track" cx="50" cy="50" r="48" pathLength={1} />

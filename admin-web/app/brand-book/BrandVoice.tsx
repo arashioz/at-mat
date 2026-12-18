@@ -14,51 +14,61 @@ const steps = [1, 2, 3, 4, 5];
 const center = 100;
 const radius = 81;
 const levelFormat = new Intl.NumberFormat('fa-IR');
+type Point = [x: number, y: number];
 
-function point(axis: number, level: number) {
+function point(axis: number, level: number): Point {
   const angle = (axis / dimensions.length) * Math.PI * 2 - Math.PI / 2;
   return [center + Math.cos(angle) * radius * level / 5, center + Math.sin(angle) * radius * level / 5];
 }
 
-function polygon(levels: number[]) {
-  return levels.map((level, axis) => point(axis, level).join(',')).join(' ');
+function roundedContour(points: Point[]) {
+  const segments = points.map(([x, y], index) => {
+    const [previousX, previousY] = points[(index + points.length - 1) % points.length];
+    const [nextX, nextY] = points[(index + 1) % points.length];
+    const [followingX, followingY] = points[(index + 2) % points.length];
+    const smoothing = .12;
+    const start = [x + (nextX - previousX) * smoothing, y + (nextY - previousY) * smoothing];
+    const end = [nextX - (followingX - x) * smoothing, nextY - (followingY - y) * smoothing];
+    return `C ${start.join(',')} ${end.join(',')} ${nextX},${nextY}`;
+  });
+  return `M ${points[0].join(',')} ${segments.join(' ')} Z`;
 }
+
+const rings = steps.map(level => roundedContour(dimensions.map((_, axis) => point(axis, level))));
+const voicePoints = dimensions.map(({ level }, axis) => point(axis, level));
+const voiceShape = roundedContour(voicePoints);
 
 export function BrandVoice() {
   const [selected, setSelected] = useState(0);
-  const [x, y] = point(selected, dimensions[selected].level);
+  const [x, y] = voicePoints[selected];
 
   return <section className="brand-voice" aria-labelledby="brand-voice-guide">
     <div className="brand-voice-heading">
       <h3 id="brand-voice-guide">نقشهٔ لحن ات‌مت</h3>
-      <p>مقیاس پیشنهادی تأکید از ۱ تا ۵. هر ویژگی را برای دیدن راهنمای نوشتن انتخاب کنید.</p>
+      <p>برای خواندن راهنمای هر ویژگی، نام آن را انتخاب کنید.</p>
     </div>
     <div className="brand-voice-layout">
       <svg className="brand-voice-radar" viewBox="-22 -6 244 207" role="img" aria-label={dimensions.map(({ name, level }) => `${name} ${levelFormat.format(level)} از ۵`).join('، ')}>
-        {steps.map(level => <polygon className="brand-voice-ring" key={level} points={polygon(dimensions.map(() => level))} />)}
+        {rings.map((path, index) => <path className="brand-voice-ring" key={path} data-outer={index === rings.length - 1 || undefined} d={path} />)}
+        <path className="brand-voice-shape" d={voiceShape} />
         {dimensions.map(({ name }, axis) => {
-          const [axisX, axisY] = point(axis, 5);
-          return <line className="brand-voice-ring" key={name} x1={center} y1={center} x2={axisX} y2={axisY} />;
-        })}
-        <polygon className="brand-voice-shape" points={polygon(dimensions.map(({ level }) => level))} />
-        {dimensions.map(({ name, level }, axis) => {
-          const [dotX, dotY] = point(axis, level);
+          const [dotX, dotY] = voicePoints[axis];
           return <circle className="brand-voice-point" key={name} cx={dotX} cy={dotY} r="2.8" />;
         })}
-        <circle className="brand-voice-point-active" cx={x} cy={y} r="5.5" />
+        <circle className="brand-voice-point-active" cx={x} cy={y} r="4.5" />
         {dimensions.map(({ name }, axis) => {
           const [labelX, labelY] = point(axis, 5.87);
           return <text className="brand-voice-axis" key={name} x={labelX} y={labelY + 4} data-selected={axis === selected}>{name}</text>;
         })}
       </svg>
       <div className="brand-voice-notes">
-        <div className="brand-voice-dimensions" role="group" aria-label="ویژگی‌های لحن">
-          {dimensions.map(({ name, level }, axis) => <button key={name} type="button" aria-pressed={axis === selected} onClick={() => setSelected(axis)}>
-            <span>{name}</span><small aria-label={`${levelFormat.format(level)} از ۵`}>{levelFormat.format(level)}</small>
+        <div className="admin-tag-strip" role="group" aria-label="ویژگی‌های لحن">
+          {dimensions.map(({ name }, axis) => <button key={name} className="admin-tag" type="button" aria-pressed={axis === selected} onClick={() => setSelected(axis)}>
+            {name}
           </button>)}
         </div>
         <div className="brand-voice-guidance" aria-live="polite">
-          <p key={selected}><strong>{dimensions[selected].name}</strong>{dimensions[selected].guidance}</p>
+          <p key={selected}><span className="sr-only">{dimensions[selected].name}. </span>{dimensions[selected].guidance}</p>
         </div>
       </div>
     </div>

@@ -1,0 +1,9 @@
+.flavor-surface {
+  color: var(--hero-ink);
+  background: var(--hero-color);
+}
+
+.flavor-surface:focus-visible,
+.flavor-surface :focus-visible {
+  outline-color: var(--hero-ink);
+}
