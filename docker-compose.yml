@@ -133,6 +133,9 @@ services:
       - ./deploy/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
       - ./deploy/nginx:/etc/nginx/atmat:ro
       - /etc/letsencrypt:/etc/letsencrypt:ro
+      - /etc/ssl/at-mat.ir:/etc/ssl/at-mat.ir:ro
+      - /etc/ssl/at-mat.ir-admin:/etc/ssl/at-mat.ir-admin:ro
+      - /etc/ssl/at-mat.ir-media:/etc/ssl/at-mat.ir-media:ro
       - /var/www/certbot:/var/www/certbot:ro
 
 volumes:
