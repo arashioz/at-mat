@@ -1,5 +1,3 @@
-import { BRINE_DESCRIPTION } from '../../../../backend/src/common/brand-copy';
-
 /**
  * Every factual line below is read off the approved brine label wrap
  * (`گسترده لیبل ات مت . اصلاحیه 2 خرداد-05.jpg`). Creative lines are marked.
@@ -8,12 +6,12 @@ const NET_WEIGHT = '۱۸۰';
 
 export const brineCopy = {
   /* creative */
-  headline: ['بدون روغن،', 'با نمک کافی.'],
+  headline: ['طعم ماهی،', 'چاشنی با تو.'],
   giant: 'BRINE',
   name: 'کنسرو ماهی تن در آب‌نمک',
   netWeight: NET_WEIGHT,
   /* Product facts from the label; serving suggestions are creative, not tested recipes. */
-  description: BRINE_DESCRIPTION,
+  description: 'فیلهٔ روشن تن ماهی ات‌مت در آب‌نمک را با چاشنی دلخواهت سرو کن. آب‌لیمو و شوید برای سالاد خیار، یا خیارشور و سس مایونز برای ساندویچ با نان برشته.',
   steps: [
     { id: 'fish', numeral: '۰۱', title: 'ماهی', fact: 'فیلهٔ روشن ماهی هوور یا گیدر.' },
     { id: 'water', numeral: '۰۲', title: 'آب', fact: 'آب آشامیدنی برای تهیهٔ آب‌نمک.' },
@@ -36,6 +34,10 @@ export const brineCopy = {
     ],
   },
   preparation: 'پیش از مصرف، قوطی را ۲۰ دقیقه در آب بجوشانید.',
+  notes: [
+    { figure: NET_WEIGHT, unit: 'گرم', text: 'وزن ماهی و آب‌نمک داخل قوطی.' },
+    { figure: '۷۲٪', unit: 'وزن آبکش', text: 'پس از جدا کردن آب‌نمک، حدود ۱۳۰ گرم ماهی در هر قوطی می‌ماند.' },
+  ],
   storage: 'در جای خشک و خنک نگهداری کنید.',
   warning: 'از مصرف قوطی بادکرده و زنگ‌زده خودداری کنید.',
   origin: 'ساخت ایران',

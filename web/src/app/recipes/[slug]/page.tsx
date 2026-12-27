@@ -92,7 +92,7 @@ export default async function RecipePage({ params }: Props) {
                 <p className="r-section-label">{text.methodLabel}</p><h2><HeadingText value={text.methodTitle} inline /></h2>
               </div>
               <ol className="r-steps">
-                <li className="r-preparation"><span className="r-step-number">۰۱</span><div><h3>{text.preparationTitle}</h3><p>{recipe.preparation}</p></div></li>
+                {recipe.preparation && <li className="r-preparation"><span className="r-step-number">۰۱</span><div><h3>{text.preparationTitle}</h3><p>{recipe.preparation}</p></div></li>}
                 {recipe.steps.map((step, index) => (
                   <li key={index} data-recipe-reveal>
                     <span className="r-step-number">{faNumber(index + 2).padStart(2, '۰')}</span>

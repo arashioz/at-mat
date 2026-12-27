@@ -23,7 +23,7 @@
 - `src/features/articles/`: فهرست و خواندن مقالات منتشرشده از API.
 - `src/lib/server/`: دسترسی سمت سرور به metadata تصاویر.
 
-مسیرهای عمومی: `/`، `/flavors/[flavor]`، `/recipes`، `/recipes/[slug]`، `/articles` و `/articles/[slug]`. طعم‌های فعلی `brine`، `sunflower`، `olive-oil`، `pepper`، `smoked` و `dill` هستند.
+مسیرهای عمومی: `/`، `/flavors/[flavor]`، `/tuna/[packagingSlug]` (لینک QR روی بسته)، `/recipes`، `/recipes/[slug]`، `/articles` و `/articles/[slug]`. طعم‌های فعلی `brine`، `sunflower`، `olive-oil`، `pepper`، `smoked` و `dill` هستند؛ اسلاگ QR مثلاً `sunflower-oil` است و به همان صفحهٔ محصول `/flavors/sunflower` وصل می‌شود بدون تغییر URL.
 
 ## اتصال به API و تصاویر
 
