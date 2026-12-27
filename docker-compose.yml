@@ -133,7 +133,8 @@ services:
       - ./deploy/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
       - ./deploy/nginx:/etc/nginx/atmat:ro
       - /etc/letsencrypt:/etc/letsencrypt:ro
-      - /etc/ssl/at-mat.ir:/etc/ssl/at-mat.ir:ro
+      # SSL files live in deploy/ssl/at-mat.ir/ on the host (gitignored *.pem)
+      - ./deploy/ssl/at-mat.ir:/etc/ssl/at-mat.ir:ro
       - /var/www/certbot:/var/www/certbot:ro
 
 volumes:
