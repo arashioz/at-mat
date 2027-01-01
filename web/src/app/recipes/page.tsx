@@ -17,6 +17,7 @@ export default async function RecipesPage() {
       <main id="main-content" tabIndex={-1}>
         <CompactHero
           id="recipe-index"
+          tone="yellow"
           lines={['آشپزخانهٔ', 'ات‌مت']}
           intro={<>با مواد تو، به سلیقهٔ تو.<br />از یک ایده شروع کن؛ با هم به رسپی برسیم.</>}
         />
