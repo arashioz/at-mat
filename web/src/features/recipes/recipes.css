@@ -43,37 +43,15 @@
   --at-filter-ink: var(--r-ink);
   --at-filter-line: var(--r-line);
   --at-filter-hover: #d3e8f5;
-  padding: clamp(2rem, 5vw, 3.5rem) var(--r-gutter) clamp(3.5rem, 7vw, 5.5rem);
 }
-.r-library__head {
-  display: grid;
-  gap: clamp(1rem, 3vw, 1.75rem);
-  margin-block-end: clamp(1.75rem, 4vw, 2.75rem);
-  max-inline-size: 52rem;
+.r-library__meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: .75rem 1rem;
+  margin-block-end: .65rem;
 }
-.r-library__head h1 {
-  font-size: clamp(2.2rem, 5.5vw, 3.75rem);
-  line-height: 1.22;
-  letter-spacing: -.025em;
-  font-weight: 900;
-  text-wrap: pretty;
-}
-.r-library__head h1 span { color: var(--r-accent); }
-.r-library__lede {
-  margin: 0;
-  max-inline-size: 28rem;
-  color: var(--r-muted);
-  font-size: clamp(.95rem, 1.2vw, 1.05rem);
-  line-height: 1.95;
-}
-.r-library__controls { display: grid; gap: 1rem; margin-block-end: clamp(1.5rem, 3vw, 2.25rem); }
-.r-library__search-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(10.5rem, 13.5rem);
-  gap: .75rem;
-  align-items: stretch;
-}
-.r-library__search-row .at-library-search { min-block-size: var(--at-touch-size); }
 .r-flavor-select {
   display: flex;
   flex-direction: column;
@@ -102,18 +80,7 @@
   border-color: var(--r-accent);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--r-accent) 18%, transparent);
 }
-.r-library__filter-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: .75rem 1rem;
-}
-.r-library__filter-bar .at-filter-row {
-  flex: 1 1 auto;
-  min-inline-size: min(100%, 18rem);
-  max-inline-size: 100%;
-}
+.r-library__filter-bar .at-filter-row { margin-block-end: 0; }
 .r-count {
   flex: none;
   margin: 0;
@@ -138,9 +105,9 @@
   font-size: .78rem;
 }
 @media (max-width: 759px) {
-  .r-library__search-row { grid-template-columns: 1fr; }
-  .r-library__filter-bar { flex-direction: column; align-items: stretch; }
+  .r-library__meta-row { flex-direction: column; align-items: stretch; }
   .r-count { text-align: end; }
+  .r-flavor-select select { inline-size: 100%; }
 }
 .r-library .r-library__more {
   display: block;

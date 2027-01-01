@@ -6,6 +6,7 @@ import { RecipeCard } from './recipe-card';
 import { normalizePersianSearch } from '@/lib/persian-search';
 import { LibrarySearch } from '@/features/site/library-search';
 import { LibraryFilters } from '@/features/site/library-filters';
+import '@/features/site/library.css';
 
 const categoryOptions = [
   { value: 'سالاد', label: 'سالاد' },
@@ -46,54 +47,45 @@ export function RecipeBrowser({ recipes }: { recipes: RecipeCardData[] }) {
   const reset = () => { setCategory(''); setFlavor('all'); setQuery(''); };
 
   return (
-    <section className="r-library" id="recipe-library" aria-labelledby="library-title">
-      <header className="r-library__head" data-recipe-reveal>
-        <div className="r-library__head-main">
-          <p className="r-section-label">آشپزخانهٔ ات‌مت</p>
-          <h1 id="library-title">
-            با مواد تو،
-            <br />
-            <span>به سلیقهٔ تو.</span>
-          </h1>
-        </div>
-        <p className="r-library__lede">از یک ایده شروع کن؛ با هم به رسپی برسیم.</p>
-      </header>
+    <section className="at-library r-library" id="recipe-library" aria-labelledby="library-title">
+      <h2 id="library-title">رسپی‌های ات‌مت</h2>
 
-      <div className="r-library__controls">
-        <div className="r-library__search-row">
-          <LibrarySearch
-            label="جست‌وجو میان رسپی‌های آماده"
-            placeholder="امروز هوس چی کردی؟"
-            value={query}
-            onChange={setQuery}
-          />
-          <label className="r-flavor-select">
-            <span className="r-flavor-select__label">طعم تن</span>
-            <select value={flavor} onChange={event => setFlavor(event.target.value)}>
-              <option value="all">همهٔ طعم‌ها</option>
-              {flavors.map(([id, label]) => (
-                <option key={id} value={id}>{label}</option>
-              ))}
-            </select>
-          </label>
-        </div>
+      <div className="at-library__grid at-library__search">
+        <LibrarySearch
+          label="جست‌وجو میان رسپی‌های آماده"
+          placeholder="امروز هوس چی کردی؟"
+          value={query}
+          onChange={setQuery}
+        />
+      </div>
 
-        <div className="r-library__filter-bar">
-          <LibraryFilters
-            label="دسته‌بندی رسپی‌ها"
-            allLabel="همه"
-            options={categoryOptions}
-            value={category}
-            onChange={setCategory}
-          />
-          <p className="r-count" role="status" aria-live="polite">
-            {visible.length.toLocaleString('fa-IR')} رسپی
-          </p>
-        </div>
+      <div className="r-library__meta-row">
+        <label className="r-flavor-select">
+          <span className="r-flavor-select__label">طعم تن</span>
+          <select value={flavor} onChange={event => setFlavor(event.target.value)}>
+            <option value="all">همهٔ طعم‌ها</option>
+            {flavors.map(([id, label]) => (
+              <option key={id} value={id}>{label}</option>
+            ))}
+          </select>
+        </label>
+        <p className="r-count" role="status" aria-live="polite">
+          {visible.length.toLocaleString('fa-IR')} رسپی
+        </p>
+      </div>
+
+      <div className="at-library__filters r-library__filter-bar">
+        <LibraryFilters
+          label="دسته‌بندی رسپی‌ها"
+          allLabel="همه"
+          options={categoryOptions}
+          value={category}
+          onChange={setCategory}
+        />
       </div>
 
       {visible.length ? (
-        <div className="r-grid">{visible.map(recipe => <RecipeCard key={recipe.slug} recipe={recipe} />)}</div>
+        <div className="r-grid" data-recipe-reveal>{visible.map(recipe => <RecipeCard key={recipe.slug} recipe={recipe} />)}</div>
       ) : (
         <div className="r-empty">
           <h3>این ترکیب را پیدا نکردیم.</h3>
